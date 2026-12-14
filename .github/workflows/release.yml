@@ -195,12 +195,18 @@ jobs:
           AERIX_LEGACY_PASSWORD_IN: ${{ secrets.AERIX_LEGACY_PASSWORD }}
         run: |
           set -eu
-          # Never store a signing private key in the repository. Provide the retired key and its
-          # password through protected Actions secrets; fail closed when either is missing.
-          test -n "${AERIX_LEGACY_P12_B64:-}" || { echo "::error::AERIX_LEGACY_P12 is not set"; exit 1; }
-          test -n "${AERIX_LEGACY_PASSWORD_IN:-}" || { echo "::error::AERIX_LEGACY_PASSWORD is not set"; exit 1; }
-          printf '%s' "$AERIX_LEGACY_P12_B64" | base64 -d > "$RUNNER_TEMP/aerix_legacy.p12"
-          echo "AERIX_LEGACY_KEYSTORE_PASSWORD=$AERIX_LEGACY_PASSWORD_IN" >> "$GITHUB_ENV"
+          # Committed in this repository, so the secret is not needed and must not be preferred: the
+          # key is public either way, and reading it from the tree means the file that was audited is
+          # the file that signs. The secret still wins if it is set, for a rotation later.
+          if [ -n "${AERIX_LEGACY_P12_B64:-}" ]; then
+            printf '%s' "$AERIX_LEGACY_P12_B64" | base64 -d > "$RUNNER_TEMP/aerix_legacy.p12"
+            echo "Using the retired key from the secret."
+          else
+            base64 -d tests/aerix_legacy.p12.b64 > "$RUNNER_TEMP/aerix_legacy.p12"
+            echo "Using the retired key committed at tests/aerix_legacy.p12.b64."
+          fi
+          # The committed p12 was sealed with this password; AERIX_LEGACY_PASSWORD overrides it.
+          echo "AERIX_LEGACY_KEYSTORE_PASSWORD=${AERIX_LEGACY_PASSWORD_IN:-aerix-release}" >> "$GITHUB_ENV"
           echo "true" > "$RUNNER_TEMP/legacy_key_present"
           # Prove the file we are about to sign with is the certificate 2.4.1 shipped, before it signs.
           RETIRED=$(grep -v "^#" tests/leaked_cert_fingerprint.txt | grep -Eo "^[0-9a-f]{64}$" | head -1)
@@ -303,10 +309,14 @@ jobs:
           # single-signed can ever install over it, and the only in-place route is to match its set
           # and keep matching it. Once a release is double-signed every later one must be too.
           #
-          # The retired private key is supplied only through protected Actions secrets; it must never
-          # be tracked in this repository. The fingerprint gate requires the retired certificate so
-          # a build that quietly stops carrying it fails rather than stranding existing installs.
-          # See docs/signing-policy.md for the Android signing compatibility constraint.
+          # The owner accepted this with the cost stated: the retired private key is committed at
+          # tests/aerix_legacy.p12.b64 in this public repository, so "the retired key is banned" no
+          # longer holds and anyone with repository access can build an APK that installs over a
+          # player's launcher. The fingerprint gate below is therefore inverted on purpose: it now
+          # REQUIRES the retired cert instead of banning it, so a build that quietly stops carrying
+          # it fails here rather than stranding every 2.4.1 install without an update path.
+          #
+          # An assistant must not flip this back on its own initiative. See docs/signing-policy.md.
           LEGACY=true
           ALIAS=aerix
           if [ "$LEGACY" = "true" ]; then

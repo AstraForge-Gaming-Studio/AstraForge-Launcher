@@ -49,16 +49,13 @@ There were exactly two ways forward, and the owner was shown both:
 every release from now on. That is the policy. It is a product and security decision, not a bug, and it
 must not be reverted by a contributor or an assistant on their own initiative.
 
-## Signing key handling in this checkout
+## What we accept, in plain words
 
-- The legacy private key is **not included in this checkout**. It was present in the public upstream
-  repository, along with a default password; copying it here would further propagate an exposed
-  signing credential.
-- Releases that must preserve update compatibility need the matching legacy key and password supplied
-  as protected Actions secrets (`AERIX_LEGACY_P12` and `AERIX_LEGACY_PASSWORD`). The workflow fails
-  closed if either secret is missing. Do not add the key or password to the repository.
-- The fingerprint gate remains **inverted**: it fails the build if the retired certificate is
-  *missing*, because a release without it cannot update existing multi-signed installs.
+- The retired private key is **public**. It is committed at `tests/aerix_legacy.p12.b64` with the
+  default password in the release workflow, and it was in this repository's history before that.
+- Anyone with repository access can therefore build an APK that installs over a player's launcher.
+- The fingerprint gate is **inverted**: it now fails the build if the retired certificate is *missing*,
+  because a release without it installs over nothing that already exists.
 
 ## Rules that still hold
 

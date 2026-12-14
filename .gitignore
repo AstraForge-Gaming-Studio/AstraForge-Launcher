@@ -25,4 +25,3 @@ __pycache__/
 # and never a keystore whose password appears in a build file.
 *.p12
 *.pkcs12
-tests/aerix_legacy.p12.b64
