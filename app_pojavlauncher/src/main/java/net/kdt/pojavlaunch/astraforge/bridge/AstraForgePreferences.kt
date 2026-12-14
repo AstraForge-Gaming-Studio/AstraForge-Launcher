@@ -34,17 +34,15 @@ enum class AstraForgeColorTheme { ASTRAFORGE, CUSTOM }
 /**
  * The two home screens the launcher can draw.
  *
- * [PREMIUM] is the original dashboard - the utility tiles under "YOUR SPACE", the active-world card,
- * tasks and recent worlds below it, and the docked 3D skin card with its own PLAY on wide screens,
- * with the large glass stage, wide padding and pill-shaped buttons that go with it. Players asked
- * for "the old UI" back, so that is what the pill is labelled, rather than a name to decode.
- * [CLEAN] is the newer one: the same controls and the same data, flat panels, tighter rows and the
- * rotatable character as the hero of the page, which reads better on a phone held sideways.
+ * [PREMIUM] is the dashboard layout: real instance, task and account data, launcher actions and
+ * recent instances, with the 3D skin stage docked on wide screens. [CLEAN] keeps the rotatable
+ * character as the home-page hero. Both use the same backend actions; neither invents activity,
+ * news or changelog data.
  *
- * Both are live - the player picks one at the top of the dashboard and the home page composes into
- * it, because restarting the launcher to try a skin is not a choice, it is a chore.
+ * The dashboard layout is the default because it makes the launcher destinations and actions
+ * discoverable; players can still switch instantly to the character-focused layout.
  */
-enum class AstraForgeLauncherUiStyle(val label: String) { PREMIUM("Old UI (dashboard)"), CLEAN("New UI (hero)") }
+enum class AstraForgeLauncherUiStyle(val label: String) { PREMIUM("Dashboard"), CLEAN("Character") }
 
 /** Page transition types, from mirai utils/animation/TransitionAnimationType.kt. */
 enum class AstraForgeTransitionType { CLOSE, JELLY_BOUNCE, BOUNCE, SLICE_IN }
@@ -124,7 +122,7 @@ object AstraForgePreferences {
     var layoutTransparency by mutableIntStateOf(DEFAULT_LAYOUT_TRANSPARENCY)
         private set
     /** The dashboard skin, as state so switching it recomposes the shell instead of restarting it. */
-    var uiStyle by mutableStateOf(AstraForgeLauncherUiStyle.CLEAN)
+    var uiStyle by mutableStateOf(AstraForgeLauncherUiStyle.PREMIUM)
         private set
 
     var fullScreen by mutableStateOf(true)
@@ -222,8 +220,8 @@ object AstraForgePreferences {
         layoutTransparency = p.getInt(KEY_LAYOUT_TRANSPARENCY, DEFAULT_LAYOUT_TRANSPARENCY).coerceIn(25, 100)
         fullScreen = p.getBoolean(KEY_FULL_SCREEN, true)
         uiStyle = runCatching {
-            AstraForgeLauncherUiStyle.valueOf(p.getString(KEY_UI_STYLE, AstraForgeLauncherUiStyle.CLEAN.name)!!)
-        }.getOrDefault(AstraForgeLauncherUiStyle.CLEAN)
+            AstraForgeLauncherUiStyle.valueOf(p.getString(KEY_UI_STYLE, AstraForgeLauncherUiStyle.PREMIUM.name)!!)
+        }.getOrDefault(AstraForgeLauncherUiStyle.PREMIUM)
         animateSpeed = p.getInt(KEY_ANIMATE_SPEED, DEFAULT_ANIMATE_SPEED).coerceIn(0, 10)
         selectedWallpaper = p.getString(KEY_SELECTED_WALLPAPER, DEFAULT_WALLPAPER) ?: DEFAULT_WALLPAPER
         lastSection = p.getString(KEY_LAST_SECTION, "HOME") ?: "HOME"
