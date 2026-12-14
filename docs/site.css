@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Aerix Launcher — site stylesheet
+   AstraForge Launcher — site stylesheet
    Crimson on paper. Sharp edges, hard shadows, no blur: the background is
    crisp geometry that moves, not a soft gradient. One stylesheet for every
    page; no webfonts, no framework, no build step.
@@ -15,17 +15,17 @@
   --grey-2: #8b8b95;
   --line: #e4e1dc;
   --line-strong: #cfcac2;
-  --crimson: #c8102e;
-  --crimson-2: #e01b3c;
-  --crimson-deep: #8f0a20;
-  --crimson-wash: #fdeef0;
+  --brand: #7c3aed;
+  --brand-2: #e01b3c;
+  --brand-deep: #8f0a20;
+  --brand-wash: #fdeef0;
   --charcoal: #131216;
   --charcoal-2: #1c1b21;
   --radius: 14px;
   --radius-sm: 8px;
   --wrap: 1200px;
   --hard: 6px 6px 0 var(--ink);
-  --hard-crimson: 6px 6px 0 var(--crimson);
+  --hard-crimson: 6px 6px 0 var(--brand);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -55,8 +55,8 @@ body {
 
 img { max-width: 100%; display: block; height: auto; }
 
-a { color: var(--crimson); text-decoration: none; }
-a:hover { color: var(--crimson-deep); }
+a { color: var(--brand); text-decoration: none; }
+a:hover { color: var(--brand-deep); }
 
 h1, h2, h3, h4 {
   margin: 0 0 0.5em;
@@ -84,16 +84,16 @@ code, kbd, .mono {
 :not(pre) > code {
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--crimson-wash);
+  background: var(--brand-wash);
   border: 1px solid #f3ccd3;
-  color: var(--crimson-deep);
+  color: var(--brand-deep);
   white-space: nowrap;
 }
 
-::selection { background: var(--crimson); color: #fff; }
+::selection { background: var(--brand); color: #fff; }
 
 :focus-visible {
-  outline: 2px solid var(--crimson);
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -104,7 +104,7 @@ code, kbd, .mono {
   top: 0;
   z-index: 200;
   padding: 12px 18px;
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   font-weight: 700;
 }
@@ -217,7 +217,7 @@ code, kbd, .mono {
   bottom: -1px;
   height: 2px;
   width: 100%;
-  background: var(--crimson);
+  background: var(--brand);
   transform: scaleX(var(--progress, 0));
   transform-origin: left;
   transition: transform 0.12s linear;
@@ -283,7 +283,7 @@ code, kbd, .mono {
   right: 14px;
   bottom: 0;
   height: 3px;
-  background: var(--crimson);
+  background: var(--brand);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.28s var(--ease-out);
@@ -291,14 +291,14 @@ code, kbd, .mono {
 .nav-links a:hover { color: var(--ink); }
 .nav-links a:hover::after,
 .nav-links a[aria-current="page"]::after { transform: scaleX(1); }
-.nav-links a[aria-current="page"] { color: var(--crimson); }
+.nav-links a[aria-current="page"] { color: var(--brand); }
 
 .nav-cta {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 11px 20px;
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 800;
@@ -309,7 +309,7 @@ code, kbd, .mono {
 }
 .nav-cta:hover {
   color: #fff;
-  background: var(--crimson-deep);
+  background: var(--brand-deep);
   transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 var(--ink);
 }
@@ -401,19 +401,19 @@ code, kbd, .mono {
 .btn:active { transform: translate(0, 0); box-shadow: none; }
 
 .btn-primary {
-  background: var(--crimson);
-  border-color: var(--crimson);
+  background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
 }
 .btn-primary:hover {
-  background: var(--crimson-deep);
-  border-color: var(--crimson-deep);
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
   color: #fff;
   box-shadow: var(--hard);
 }
 
 .btn-ghost { background: transparent; }
-.btn-ghost:hover { background: var(--crimson-wash); border-color: var(--crimson); color: var(--crimson-deep); box-shadow: var(--hard-crimson); }
+.btn-ghost:hover { background: var(--brand-wash); border-color: var(--brand); color: var(--brand-deep); box-shadow: var(--hard-crimson); }
 
 .btn-sm { padding: 10px 18px; font-size: 0.78rem; }
 
@@ -465,7 +465,7 @@ code, kbd, .mono {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--crimson);
+  background: var(--brand);
   box-shadow: 0 0 0 0 rgba(200, 16, 46, 0.6);
   animation: pulse-dot 2.4s var(--ease) infinite;
 }
@@ -478,7 +478,7 @@ code, kbd, .mono {
 .hero h1 { margin: 22px 0 18px; }
 
 .hero h1 .accent {
-  color: var(--crimson);
+  color: var(--brand);
   position: relative;
 }
 .hero h1 .accent::after {
@@ -488,7 +488,7 @@ code, kbd, .mono {
   right: 0;
   bottom: 0.06em;
   height: 0.14em;
-  background: var(--crimson);
+  background: var(--brand);
   transform: scaleX(0);
   transform-origin: left;
   animation: underline-sweep 0.9s var(--ease-out) 0.45s forwards;
@@ -520,7 +520,7 @@ code, kbd, .mono {
   top: 50%;
   width: 4px;
   height: 4px;
-  background: var(--crimson);
+  background: var(--brand);
   transform: translateY(-50%) rotate(45deg);
 }
 
@@ -534,13 +534,13 @@ code, kbd, .mono {
   border: 2px solid var(--ink);
   border-radius: 22px;
   background: var(--paper);
-  box-shadow: 12px 12px 0 var(--crimson);
+  box-shadow: 12px 12px 0 var(--brand);
   transform: rotate(-1.2deg);
   transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
 }
 .device:hover {
   transform: rotate(0deg) translate(-3px, -3px);
-  box-shadow: 16px 16px 0 var(--crimson);
+  box-shadow: 16px 16px 0 var(--brand);
 }
 .device img {
   border-radius: 12px;
@@ -581,7 +581,7 @@ code, kbd, .mono {
   font-size: 0.72rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--crimson);
+  color: var(--brand);
   font-weight: 800;
   margin-bottom: 14px;
 }
@@ -589,7 +589,7 @@ code, kbd, .mono {
   content: "";
   width: 22px;
   height: 2px;
-  background: var(--crimson);
+  background: var(--brand);
 }
 
 .page-head {
@@ -605,7 +605,7 @@ code, kbd, .mono {
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: var(--crimson);
+  background: var(--brand);
   border: 2px solid var(--ink);
   border-radius: var(--radius);
   overflow: hidden;
@@ -666,7 +666,7 @@ code, kbd, .mono {
   border-radius: 50%;
   background: #3a3942;
 }
-.log-bar .lights i:first-child { background: var(--crimson-2); }
+.log-bar .lights i:first-child { background: var(--brand-2); }
 .log-bar .lights i:nth-child(2) { background: #d8a13a; }
 .log-bar .lights i:nth-child(3) { background: #4c4b57; }
 .log-bar code {
@@ -681,7 +681,7 @@ code, kbd, .mono {
   text-transform: uppercase;
   font-weight: 800;
   color: #fff;
-  background: var(--crimson);
+  background: var(--brand);
   padding: 4px 9px;
   border-radius: 4px;
 }
@@ -702,7 +702,7 @@ code, kbd, .mono {
   font-size: 0.78rem;
   font-weight: 700;
   color: #fff;
-  background: var(--crimson);
+  background: var(--brand);
   border-radius: 4px;
   height: 26px;
   display: grid;
@@ -743,7 +743,7 @@ code, kbd, .mono {
   font-size: 0.74rem;
   padding: 9px 16px;
 }
-.log-foot .btn:hover { background: var(--crimson); border-color: var(--crimson); box-shadow: none; }
+.log-foot .btn:hover { background: var(--brand); border-color: var(--brand); box-shadow: none; }
 
 /* ---------- cards --------------------------------------------------------- */
 
@@ -782,7 +782,7 @@ code, kbd, .mono {
   height: 40px;
   margin-bottom: 16px;
   border-radius: var(--radius-sm);
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   font-size: 1.02rem;
   font-weight: 800;
@@ -791,8 +791,8 @@ code, kbd, .mono {
 .card:hover .icon { transform: rotate(-6deg) scale(1.06); }
 
 .card.spotlight {
-  background: var(--crimson-wash);
-  border-color: var(--crimson);
+  background: var(--brand-wash);
+  border-color: var(--brand);
 }
 .card.spotlight .icon { background: var(--ink); }
 
@@ -811,9 +811,9 @@ code, kbd, .mono {
   font-weight: 750;
 }
 .tag.hot {
-  border-color: var(--crimson);
-  color: var(--crimson);
-  background: var(--crimson-wash);
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-wash);
 }
 
 .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -848,7 +848,7 @@ code, kbd, .mono {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   font-size: 0.68rem;
   margin-top: 2px;
@@ -885,14 +885,14 @@ code, kbd, .mono {
   height: 116px;
   object-fit: cover;
   border-radius: 50%;
-  border: 3px solid var(--crimson);
+  border: 3px solid var(--brand);
   background: var(--paper-3);
   box-shadow: 4px 4px 0 var(--ink);
   transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
 }
 .creator-card:hover .creator-logo {
   transform: rotate(-3deg) scale(1.03);
-  box-shadow: 6px 6px 0 var(--crimson);
+  box-shadow: 6px 6px 0 var(--brand);
 }
 
 .creator-body h3 {
@@ -904,10 +904,10 @@ code, kbd, .mono {
   display: inline-block;
   margin: 0 0 12px;
   padding: 4px 11px;
-  border: 1px solid var(--crimson);
+  border: 1px solid var(--brand);
   border-radius: 999px;
-  background: var(--crimson-wash);
-  color: var(--crimson-deep);
+  background: var(--brand-wash);
+  color: var(--brand-deep);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -924,7 +924,7 @@ code, kbd, .mono {
   border: 2px solid var(--ink);
   background: var(--charcoal);
   color: #f2f0ee;
-  box-shadow: 6px 6px 0 var(--crimson);
+  box-shadow: 6px 6px 0 var(--brand);
 }
 .counter-card .kicker { color: #ff8f9f; margin-bottom: 6px; }
 .counter-card .kicker::before { background: #ff8f9f; }
@@ -989,7 +989,7 @@ code, kbd, .mono {
   overflow: hidden;
   border-top: 2px solid var(--ink);
   border-bottom: 2px solid var(--ink);
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   padding: 13px 0;
 }
@@ -1046,7 +1046,7 @@ code, kbd, .mono {
 .theme:hover {
   transform: translate(-2px, -2px);
   border-color: var(--ink);
-  box-shadow: 4px 4px 0 var(--crimson);
+  box-shadow: 4px 4px 0 var(--brand);
 }
 .theme img {
   width: 100%;
@@ -1183,7 +1183,7 @@ code, kbd, .mono {
   max-width: 100%;
   max-height: 88vh;
   border: 2px solid var(--paper);
-  box-shadow: 12px 12px 0 var(--crimson);
+  box-shadow: 12px 12px 0 var(--brand);
 }
 .lightbox-close {
   position: absolute;
@@ -1199,7 +1199,7 @@ code, kbd, .mono {
   border-radius: var(--radius-sm);
   transition: background 0.2s, transform 0.2s;
 }
-.lightbox-close:hover { background: var(--crimson); transform: rotate(90deg); }
+.lightbox-close:hover { background: var(--brand); transform: rotate(90deg); }
 
 /* ---------- download ----------------------------------------------------- */
 
@@ -1258,7 +1258,7 @@ code, kbd, .mono {
 .dl-card .size {
   font-size: 0.9rem;
   font-weight: 800;
-  color: var(--crimson);
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 .dl-card small { font-size: 0.8rem; color: var(--grey); }
@@ -1303,7 +1303,7 @@ code, kbd, .mono {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   font-weight: 800;
   font-size: 0.9rem;
@@ -1343,7 +1343,7 @@ th:first-child, td:first-child { width: 17%; }
 th:last-child, td:last-child { width: 21%; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr { transition: background 0.18s; }
-tbody tr:hover td { background: var(--crimson-wash); }
+tbody tr:hover td { background: var(--brand-wash); }
 td b { font-weight: 750; }
 
 /* ---------- callouts, faq ------------------------------------------------ */
@@ -1355,8 +1355,8 @@ td b { font-weight: 750; }
   padding: 18px 20px;
   border-radius: var(--radius);
   border: 1px solid var(--line-strong);
-  border-left: 4px solid var(--crimson);
-  background: var(--crimson-wash);
+  border-left: 4px solid var(--brand);
+  background: var(--brand-wash);
   font-size: 0.93rem;
   color: var(--ink-2);
 }
@@ -1366,7 +1366,7 @@ td b { font-weight: 750; }
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--crimson);
+  background: var(--brand);
   color: #fff;
   font-size: 0.8rem;
   font-weight: 800;
@@ -1397,7 +1397,7 @@ td b { font-weight: 750; }
 .faq summary::after {
   content: "+";
   margin-left: auto;
-  color: var(--crimson);
+  color: var(--brand);
   font-size: 1.3rem;
   font-weight: 700;
   line-height: 1;
@@ -1454,7 +1454,7 @@ td b { font-weight: 750; }
   height: 48px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--crimson);
+  border: 2px solid var(--brand);
 }
 .footer-credit p {
   margin: 0;

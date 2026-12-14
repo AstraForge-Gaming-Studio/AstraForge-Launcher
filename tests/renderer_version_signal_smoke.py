@@ -32,11 +32,11 @@ assert 'Os.setenv("emesis.mc.version", rendererGameVersion, true)' in tail, \
     'Emesis reads its own variable - it must be the resolved game version too'
 
 # Still only for the renderers that read it, and still before the JVM starts.
-assert 'activeRenderer instanceof net.kdt.pojavlaunch.aerix.bridge.AerixRendererPlugin' in tail
+assert 'activeRenderer instanceof net.kdt.pojavlaunch.astraforge.bridge.AstraForgeRendererPlugin' in tail
 assert 'EmesisRenderSpec' in tail
 
 # The resolver really skips loader versions - keep the tested behavior in view.
-versions = read(JAVA / 'aerix/client/ClientVersions.java')
+versions = read(JAVA / 'astraforge/client/ClientVersions.java')
 assert 'fabric-loader-0.19.5-26.3' in read(ROOT / 'tests/ClientVersionsSmokeTest.java'), \
     "the resolver's fixture pins exactly the failing profile id shape"
 

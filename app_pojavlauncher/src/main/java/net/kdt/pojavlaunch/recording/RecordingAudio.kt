@@ -39,7 +39,7 @@ internal class RecordingAudio(
         fun onAudioWarning(message: String)
     }
 
-    private val tag = "AerixRecorderAudio"
+    private val tag = "AstraForgeRecorderAudio"
     private val sampleRate = pickSampleRate()
     private val framesPerChunk = sampleRate / 50 // 20 ms frames (960 @ 48 kHz, 882 @ 44.1 kHz)
     private val bytesPerChunk = framesPerChunk * 4 // 16-bit stereo
@@ -97,7 +97,7 @@ internal class RecordingAudio(
         runCatching { micRecord?.startRecording() }
 
         running = true
-        captureThread = Thread({ captureLoop(aac) }, "AerixRecorderAudio").apply {
+        captureThread = Thread({ captureLoop(aac) }, "AstraForgeRecorderAudio").apply {
             isDaemon = true
             start()
         }

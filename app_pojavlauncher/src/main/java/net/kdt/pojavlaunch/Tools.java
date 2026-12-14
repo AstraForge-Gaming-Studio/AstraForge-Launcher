@@ -96,7 +96,7 @@ public final class Tools {
     public static final String MAVEN_CENTRAL = "https://maven-central-eu.storage-download.googleapis.com/maven2/";
     public  static final float BYTE_TO_MB = 1024 * 1024;
     public static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-    public static String APP_NAME = "Aerix Launcher";
+    public static String APP_NAME = "AstraForge Launcher";
 
     public static final Gson GLOBAL_GSON = new GsonBuilder()
             .registerTypeAdapter(MavenName.class, new MavenNameAdapter())
@@ -157,7 +157,7 @@ public final class Tools {
     private static boolean isWritableStorageRoot(@Nullable File dir) {
         if (dir == null) return false;
         if (!FileUtils.ensureDirectorySilently(dir)) return false;
-        File probe = new File(dir, ".aerix_probe_" + android.os.Process.myPid() + "_" + Thread.currentThread().getId());
+        File probe = new File(dir, ".astraforge_probe_" + android.os.Process.myPid() + "_" + Thread.currentThread().getId());
         if (probe.isDirectory()) {
             probe.delete();
             return true;
@@ -688,7 +688,7 @@ public final class Tools {
 
     public static void fullyExit() {
         try {
-            net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onProcessExiting(null);
+            net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onProcessExiting(null);
         } catch (Throwable ignored) {}
         android.os.Process.killProcess(android.os.Process.myPid());
     }
@@ -1110,13 +1110,13 @@ public final class Tools {
     }
 
     /** Extra asking the launcher to start the game again as soon as it is up. */
-    public static final String EXTRA_RELAUNCH_GAME = "aerix.relaunchGame";
+    public static final String EXTRA_RELAUNCH_GAME = "astraforge.relaunchGame";
     /** Extra naming the account the game should come back as; its accounts file name. */
-    public static final String EXTRA_SWITCH_ACCOUNT = "aerix.switchAccount";
+    public static final String EXTRA_SWITCH_ACCOUNT = "astraforge.switchAccount";
     /** Extra naming the instance directory ID to switch to before relaunching. */
-    public static final String EXTRA_SWITCH_INSTANCE = "aerix.switchInstance";
+    public static final String EXTRA_SWITCH_INSTANCE = "astraforge.switchInstance";
     /** Extra naming the multiplayer server address to auto-join on relaunch. */
-    public static final String EXTRA_LAUNCH_SERVER = "aerix.launchServer";
+    public static final String EXTRA_LAUNCH_SERVER = "astraforge.launchServer";
 
     public static void restartLauncherActivityToSocialTarget(Context context, String instanceId, String serverAddress) {
         Intent intent = new Intent(context, LauncherActivity.class);

@@ -14,8 +14,8 @@ import net.kdt.pojavlaunch.Architecture;
 import net.kdt.pojavlaunch.JVersionList;
 import net.kdt.pojavlaunch.Logger;
 import net.kdt.pojavlaunch.Tools;
-import net.kdt.pojavlaunch.aerix.bridge.AerixSkinServer;
-import net.kdt.pojavlaunch.aerix.bridge.PojavAccountBridge;
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeSkinServer;
+import net.kdt.pojavlaunch.astraforge.bridge.PojavAccountBridge;
 import net.kdt.pojavlaunch.authenticator.accounts.Account;
 import net.kdt.pojavlaunch.game.renderer.def.Renderers;
 import net.kdt.pojavlaunch.game.renderer.impl.GLESRenderSpec;
@@ -243,12 +243,12 @@ public class GameRunner {
 
     public static void launchGame(final AppCompatActivity activity, Account account,
                                   Instance instance, String versionId, File[] classpath, GameRenderer gameRenderer) throws Throwable {
-        if(account.authType == net.kdt.pojavlaunch.authenticator.AuthType.AERIX &&
-                (account.aerixOwnerId == null ||
-                 !account.aerixOwnerId.equals(net.kdt.pojavlaunch.aerix.social.SocialBackend.myUserId()) ||
+        if(account.authType == net.kdt.pojavlaunch.authenticator.AuthType.ASTRAFORGE &&
+                (account.astraforgeOwnerId == null ||
+                 !account.astraforgeOwnerId.equals(net.kdt.pojavlaunch.astraforge.social.SocialBackend.myUserId()) ||
                  account.expiresAt <= System.currentTimeMillis() ||
                  account.accessToken == null || !account.accessToken.matches("[0-9a-f]{64}"))) {
-            throw new java.io.IOException("Sign in to your Aerix account and renew the game session before launching");
+            throw new java.io.IOException("Sign in to your AstraForge account and renew the game session before launching");
         }
         int freeDeviceMemory = Tools.getFreeDeviceMemory(activity);
         int localeString;
@@ -329,7 +329,7 @@ public class GameRunner {
             RenderSpec ltw = GameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium / Flashback from running with GL4ES on 1.17+ (both require OpenGL 3.2+)
-            if(!isCompatContext(versionInfo) && isGl4es && (hasSodium(gamedir) || net.kdt.pojavlaunch.aerix.bridge.AerixFlashbackBridge.hasFlashback(gamedir))) {
+            if(!isCompatContext(versionInfo) && isGl4es && (hasSodium(gamedir) || net.kdt.pojavlaunch.astraforge.bridge.AstraForgeFlashbackBridge.hasFlashback(gamedir))) {
                 switchRendererIfSupported(ltwSupported, ltw, gameRenderer, activity, R.string.compat_sodium_not_supported);
             }
 
@@ -416,7 +416,7 @@ public class GameRunner {
         // from the session service, so the launcher serves that profile (with the skin, cape and arm
         // model) from a loopback endpoint and points the shipped authlib-injector at it. With nothing
         // equipped this adds nothing and the launch is unchanged.
-        javaArgList.addAll(AerixSkinServer.launchArguments(activity, account));
+        javaArgList.addAll(AstraForgeSkinServer.launchArguments(activity, account));
         addAuthlibInjectorArgs(javaArgList, account);
 
         mergeMoJsonArgs(javaArgList, getMoJsonJvmArgs(versionId));
@@ -437,7 +437,7 @@ public class GameRunner {
 
         if(!gameRenderer.maybeSetupRenderer()) {
             int message = Tools.isValidString(instance.renderer)
-                    ? R.string.aerix_instance_renderer_unavailable : R.string.gr_err_renderer_load_Failed;
+                    ? R.string.astraforge_instance_renderer_unavailable : R.string.gr_err_renderer_load_Failed;
             if(showDialog(activity, message)) return;
             System.exit(0);
         }
@@ -447,7 +447,7 @@ public class GameRunner {
         // so the renderer is only used when its library is really on disk.
         RenderSpec activeRenderer = gameRenderer.getLaunchableRenderer();
         if (activeRenderer == null) {
-            if (showDialog(activity, R.string.aerix_instance_renderer_unavailable)) return;
+            if (showDialog(activity, R.string.astraforge_instance_renderer_unavailable)) return;
             System.exit(0);
             return;
         }
@@ -455,7 +455,7 @@ public class GameRunner {
                 + " (renderer " + activeRenderer.name() + ")");
         javaArgList.add("-Dorg.lwjgl.opengl.libname=" + activeRenderer.glLibraryPath());
         javaArgList.add("-Dorg.lwjgl.freetype.libname="+ Tools.NATIVE_LIB_DIR+"/libfreetype.so");
-        net.kdt.pojavlaunch.aerix.bridge.AerixFlashbackBridge.appendLaunchArgs(activity, gamedir, javaArgList);
+        net.kdt.pojavlaunch.astraforge.bridge.AstraForgeFlashbackBridge.appendLaunchArgs(activity, gamedir, javaArgList);
         // Renderer plugins that pick a compatibility core by game version read this property
         // (Emesis does), so state the version instead of letting them guess from the classpath.
         // The value must be the *game* version, not the profile id: loader profiles are named
@@ -464,9 +464,9 @@ public class GameRunner {
         // at all, so the chosen renderer "does not work in 26.3". ClientVersions.resolve skips a
         // loader's 0.x exactly for this and answers "26.3".
         if (versionId != null && !versionId.isEmpty()) {
-            String rendererGameVersion = net.kdt.pojavlaunch.aerix.client.ClientVersions.resolve(versionId, versionId);
+            String rendererGameVersion = net.kdt.pojavlaunch.astraforge.client.ClientVersions.resolve(versionId, versionId);
             javaArgList.add("-Dpojav.mc.version=" + rendererGameVersion);
-            if (activeRenderer instanceof net.kdt.pojavlaunch.aerix.bridge.AerixRendererPlugin
+            if (activeRenderer instanceof net.kdt.pojavlaunch.astraforge.bridge.AstraForgeRendererPlugin
                     || activeRenderer instanceof net.kdt.pojavlaunch.game.renderer.impl.EmesisRenderSpec) {
                 // The same value as an environment variable: a plugin reads /proc/self/cmdline for
                 // the -D form, and that file holds the application's command line, not the JVM
@@ -507,12 +507,12 @@ public class GameRunner {
             // the big cores when the player asked for it. The same pin the in-game booster's
             // CPU Boost switch throws through pojavexec's affinity set.
             if (net.kdt.pojavlaunch.prefs.LauncherPreferences.PREF_BIG_CORE_AFFINITY) {
-                net.kdt.pojavlaunch.aerix.booster.AerixGameBooster.pinBigCores();
+                net.kdt.pojavlaunch.astraforge.booster.AstraForgeGameBooster.pinBigCores();
             }
             // Performance tuner: declare the game mode to the OS, shedule thermal degradation on
             // hot devices, and warm shader caches into the page cache before the first frame.
-            net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.rememberContext(activity);
-            net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.applyAtLaunch(activity, instance.getGameDirectory());
+            net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.rememberContext(activity);
+            net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.applyAtLaunch(activity, instance.getGameDirectory());
             JavaRunner.nativeSetupExit(activity);
             JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs, launchMemoryMb);
         }catch (VMLoadException e) {

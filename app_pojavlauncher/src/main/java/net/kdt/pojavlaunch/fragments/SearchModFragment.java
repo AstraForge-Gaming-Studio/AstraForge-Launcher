@@ -22,7 +22,7 @@ import com.kdt.mcgui.ProgressLayout;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
-import net.kdt.pojavlaunch.aerix.ui.screens.ModpackBrowserHost;
+import net.kdt.pojavlaunch.astraforge.ui.screens.ModpackBrowserHost;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.CommonApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModpackApi;
 import net.kdt.pojavlaunch.profiles.VersionSelectorDialog;

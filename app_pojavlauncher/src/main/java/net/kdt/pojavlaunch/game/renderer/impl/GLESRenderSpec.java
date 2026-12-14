@@ -58,8 +58,8 @@ public abstract class GLESRenderSpec implements RenderSpec {
             if (!envMap.containsKey("LTW_COHERENT_DYNAMIC_STORAGE")) {
                 envMap.put("LTW_COHERENT_DYNAMIC_STORAGE", "0");
             }
-            if (!envMap.containsKey("AERIX_LTW_COMPAT_GUARD")) {
-                envMap.put("AERIX_LTW_COMPAT_GUARD", "1");
+            if (!envMap.containsKey("ASTRAFORGE_LTW_COMPAT_GUARD")) {
+                envMap.put("ASTRAFORGE_LTW_COMPAT_GUARD", "1");
             }
         }
         public boolean compatibleDevice(Context context) {

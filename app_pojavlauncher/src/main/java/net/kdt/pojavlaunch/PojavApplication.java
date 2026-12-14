@@ -14,8 +14,8 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
-import net.kdt.pojavlaunch.aerix.bridge.PojavPluginBridge;
-import net.kdt.pojavlaunch.aerix.social.SocialBackend;
+import net.kdt.pojavlaunch.astraforge.bridge.PojavPluginBridge;
+import net.kdt.pojavlaunch.astraforge.social.SocialBackend;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.tasks.AsyncAssetManager;
@@ -216,7 +216,7 @@ public class PojavApplication extends Application {
 		}
 		initRendererPlugins();
 		try {
-			net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.captureApplicationContext(this);
+			net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.captureApplicationContext(this);
 			// Passive load ONLY: never auto-open WebSockets or background services until an Activity opens.
 			SocialBackend.initPassive(this);
 		} catch (Throwable t) {

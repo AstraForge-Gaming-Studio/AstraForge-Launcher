@@ -47,14 +47,14 @@ import java.util.concurrent.TimeUnit
  */
 class ScreenRecordingService : Service() {
     companion object {
-        const val START = "net.al.aerixlauncher.recorder.START"
-        const val STOP = "net.al.aerixlauncher.recorder.STOP"
+        const val START = "com.astraforge.launcher.recorder.START"
+        const val STOP = "com.astraforge.launcher.recorder.STOP"
         const val EXTRA_WITH_CONTROLS = "with_controls"
         const val EXTRA_SURFACE_MESSENGER = "surface_messenger"
         const val MSG_CLEAN_SURFACE = 1
         const val MSG_DETACH_SURFACE = 2
-        private const val TAG = "AerixRecorderService"
-        private const val CHANNEL_ID = "aerix_recorder"
+        private const val TAG = "AstraForgeRecorderService"
+        private const val CHANNEL_ID = "astraforge_recorder"
         private const val NOTIF_ID = 4401
         private const val STOP_TIMEOUT_MS = 3_000L
         private const val AUDIO_WAIT_TIMEOUT_MS = 600L
@@ -111,7 +111,7 @@ class ScreenRecordingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        workerThread = HandlerThread("AerixRecorder", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
+        workerThread = HandlerThread("AstraForgeRecorder", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
         worker = Handler(workerThread.looper)
     }
 
@@ -353,7 +353,7 @@ class ScreenRecordingService : Service() {
             val dpi = resources.displayMetrics.densityDpi.coerceAtLeast(160)
             val display = runCatching {
                 activeProj.createVirtualDisplay(
-                    "AerixRecorder",
+                    "AstraForgeRecorder",
                     config.width,
                     config.height,
                     dpi,
@@ -681,7 +681,7 @@ class ScreenRecordingService : Service() {
 
         val notice = when {
             saved == null -> "Recording failed — no video frames captured"
-            saved.playable && saved.mediaUri != null -> "Saved to Movies/Aerix"
+            saved.playable && saved.mediaUri != null -> "Saved to Movies/AstraForge"
             saved.playable -> "Saved to instance recordings"
             else -> "Recording saved as incomplete clip"
         }
@@ -761,8 +761,8 @@ class ScreenRecordingService : Service() {
             )
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.aerix_ic_record)
-            .setContentTitle("Aerix Screen Recorder")
+            .setSmallIcon(R.drawable.astraforge_ic_record)
+            .setContentTitle("AstraForge Screen Recorder")
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

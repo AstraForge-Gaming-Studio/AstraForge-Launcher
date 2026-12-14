@@ -54,5 +54,5 @@ being the safe answer, so an unknown version keeps the renderer that still speak
 `tests/renderer_defaults_smoke.py` compiles and runs `RendererDefaults`
 against Android stubs, checks 20+ real version ids on both sides of 1.17, and then asserts the wiring:
 the launch path asks the rule and only for automatic picks, new instances are pinned, and the Global
-Renderer picker stays removed from Settings. It runs in the Aerix Nightly test step next to
+Renderer picker stays removed from Settings. It runs in the AstraForge Nightly test step next to
 `instance_renderer_smoke.py`.

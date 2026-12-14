@@ -56,12 +56,12 @@ import net.kdt.pojavlaunch.utils.KeycodeUtils;
 import net.kdt.pojavlaunch.Logger;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.authenticator.accounts.Accounts;
-import net.kdt.pojavlaunch.aerix.bridge.AerixPreferences;
-import net.kdt.pojavlaunch.aerix.bridge.AerixAccount;
-import net.kdt.pojavlaunch.aerix.vulkan.VulkanDriverManager;
-import net.kdt.pojavlaunch.aerix.ui.game.GameMenuCallbacks;
-import net.kdt.pojavlaunch.aerix.ui.game.GameMenuOverlayView;
-import net.kdt.pojavlaunch.aerix.log.PreviousLaunchLog;
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences;
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeAccount;
+import net.kdt.pojavlaunch.astraforge.vulkan.VulkanDriverManager;
+import net.kdt.pojavlaunch.astraforge.ui.game.GameMenuCallbacks;
+import net.kdt.pojavlaunch.astraforge.ui.game.GameMenuOverlayView;
+import net.kdt.pojavlaunch.astraforge.log.PreviousLaunchLog;
 import net.kdt.pojavlaunch.customcontrols.ControlButtonMenuListener;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
@@ -115,14 +115,14 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     private DrawerLayout drawerLayout;
     private ListView navDrawer;
     /**
-     * The floating Aerix logo. Typed as the button rather than a View because it owns the rules for
+     * The floating AstraForge logo. Typed as the button rather than a View because it owns the rules for
      * when it is drawn: the layout can have its own MENU button, the menu can be open, the player
      * can have asked for it to stay out of the way during play.
      */
     private net.kdt.pojavlaunch.customcontrols.handleview.DrawerPullButton mDrawerPullButton;
     private FpsView mFpsView;
     private GameMenuOverlayView mGameMenuOverlay;
-    private net.kdt.pojavlaunch.aerix.client.AerixClientOverlayView mAerixClientOverlay;
+    private net.kdt.pojavlaunch.astraforge.client.AstraForgeClientOverlayView mAstraForgeClientOverlay;
     private GyroControl mGyroControl = null;
     /**
      * The refresh rate the window last asked the display for, or 0 for "nothing outstanding". Only
@@ -172,9 +172,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             if (!latestLogFile.exists() && !latestLogFile.createNewFile())
                 throw new IOException("Failed to create a new log file");
             Logger.begin(latestLogFile.getAbsolutePath());
-            Logger.appendToLog("Aerix: game activity created; starting launch setup");
+            Logger.appendToLog("AstraForge: game activity created; starting launch setup");
             if (archived != null) {
-                Logger.appendToLog("Aerix: kept the log of the previous launch at " + archived.getName()
+                Logger.appendToLog("AstraForge: kept the log of the previous launch at " + archived.getName()
                         + " (Settings -> Log, or " + PreviousLaunchLog.ARCHIVE_DIR_NAME + "/)");
             }
         } catch (Throwable error) {
@@ -183,7 +183,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             return;
         }
         try {
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(getApplicationContext());
         } catch (Throwable ignored) {}
         // Explicit process policy before Minecraft creates its native audio tracks.
         // Per-track/backend restrictions and OEM privacy controls can still disallow capture.
@@ -194,7 +194,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             } catch (RuntimeException error) {
                 // Audio capture is optional; an OEM policy failure must not abort game startup.
                 Log.w("GameActivity", "Audio capture policy unavailable", error);
-                Logger.appendToLog("Aerix: audio capture policy unavailable; continuing game launch");
+                Logger.appendToLog("AstraForge: audio capture policy unavailable; continuing game launch");
             }
         }
         String instanceId = getIntent().getStringExtra(INTENT_INSTANCE_ID);
@@ -207,7 +207,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         account = Accounts.getCurrent();
         if(instance == null) {
             LaunchDiagnostics.fail(this, "Stopped: the selected instance could not be loaded", null);
-            Logger.appendToLog("Aerix: selected instance could not be loaded");
+            Logger.appendToLog("AstraForge: selected instance could not be loaded");
             Toast.makeText(this, R.string.instance_dir_missing, Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -219,24 +219,24 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         String launchRenderer = instanceRenderer ? instance.renderer :
                 (Tools.isValidString(globalRenderer) ? globalRenderer : instance.getLaunchRenderer());
         String resolvedRenderer = instanceRenderer ? launchRenderer :
-                net.kdt.pojavlaunch.aerix.bridge.PojavPluginBridge.resolveLaunchTag(this, launchRenderer);
+                net.kdt.pojavlaunch.astraforge.bridge.PojavPluginBridge.resolveLaunchTag(this, launchRenderer);
         if (resolvedRenderer == null) resolvedRenderer = launchRenderer;
         boolean plugin = resolvedRenderer.startsWith("plugin:");
         if (instanceRenderer && !plugin && GameRenderer.getKnownRenderer(resolvedRenderer) == null) {
             LaunchDiagnostics.fail(this,
                     "Stopped: this instance asks for renderer '" + resolvedRenderer
                             + "', which this build does not have", null);
-            Toast.makeText(this, R.string.aerix_instance_renderer_unavailable, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.astraforge_instance_renderer_unavailable, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
         LaunchDiagnostics.mark(this, "Preparing renderer and game window");
         mGameRenderer = new GameRenderer(resolvedRenderer, instanceRenderer);
-        net.kdt.pojavlaunch.aerix.bridge.PojavPluginBridge.applyLaunchOverride(this, mGameRenderer, resolvedRenderer);
+        net.kdt.pojavlaunch.astraforge.bridge.PojavPluginBridge.applyLaunchOverride(this, mGameRenderer, resolvedRenderer);
         if (instanceRenderer && plugin && !resolvedRenderer.equals(mGameRenderer.getCurrentRenderer().tag())) {
             LaunchDiagnostics.fail(this,
                     "Stopped: renderer plugin '" + resolvedRenderer + "' did not load", null);
-            Toast.makeText(this, R.string.aerix_instance_renderer_unavailable, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.astraforge_instance_renderer_unavailable, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -261,7 +261,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         Intent gameServiceIntent = new Intent(this, GameService.class);
         // Start the service a bit early
         ContextCompat.startForegroundService(this, gameServiceIntent);
-        // Rejoining the game always brings the floating Aerix button back if it was hidden.
+        // Rejoining the game always brings the floating AstraForge button back if it was hidden.
         net.kdt.pojavlaunch.customcontrols.handleview.MenuButtonVisibility.showOnRejoin(this);
         initLayout(R.layout.activity_basemain);
 
@@ -289,13 +289,13 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             if (mGameMenuOverlay != null) {
                 mGameMenuOverlay.onImeInsetsChanged(imeBottom);
             }
-            if (mAerixClientOverlay != null) {
-                mAerixClientOverlay.onImeInsetsChanged(imeBottom);
+            if (mAstraForgeClientOverlay != null) {
+                mAstraForgeClientOverlay.onImeInsetsChanged(imeBottom);
             }
             if(launcherGLView.mSurface == null)
                 return insets;
             if ((mGameMenuOverlay != null && mGameMenuOverlay.isMenuShown())
-                    || (mAerixClientOverlay != null && mAerixClientOverlay.isBlockingModalOpen())) {
+                    || (mAstraForgeClientOverlay != null && mAstraForgeClientOverlay.isBlockingModalOpen())) {
                 launcherGLView.mSurface.setTranslationY(0);
                 launcherGLView.mCursorView.setTranslationY(0);
                 mImeHeight = 0;
@@ -386,7 +386,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             }
 
             /**
-             * The readout's own answer, not the raw preference: an Aerix Client instance ignores
+             * The readout's own answer, not the raw preference: an AstraForge Client instance ignores
              * `show_fps` and follows its overlay switch instead, so a row that read the preference
              * directly would show the opposite of what is on screen.
              */
@@ -397,9 +397,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
             @Override
             public void onToggleFpsCounter(boolean enabled) {
-                if (instance != null && instance.isAerixClient) {
-                    net.kdt.pojavlaunch.aerix.client.AerixClientStore.INSTANCE.setFpsOverlayEnabled(enabled);
-                    net.kdt.pojavlaunch.aerix.client.AerixClientStore.INSTANCE.persist();
+                if (instance != null && instance.isAstraForgeClient) {
+                    net.kdt.pojavlaunch.astraforge.client.AstraForgeClientStore.INSTANCE.setFpsOverlayEnabled(enabled);
+                    net.kdt.pojavlaunch.astraforge.client.AstraForgeClientStore.INSTANCE.persist();
                 } else {
                     LauncherPreferences.PREF_SHOW_FPS = enabled;
                     LauncherPreferences.DEFAULT_PREF.edit().putBoolean("show_fps", enabled).apply();
@@ -448,12 +448,12 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             }
 
             @Override
-            public void onSwitchAccount(AerixAccount account) {
+            public void onSwitchAccount(AstraForgeAccount account) {
                 switchAccount(account);
             }
         });
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
-        applyAerixPointerPreferences();
+        applyAstraForgePointerPreferences();
         weakCursor = new WeakReference<>(launcherGLView.mCursorView);
 
         try {
@@ -470,8 +470,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             setIntent(activityIntent);
 
             GameRunner.setPendingServerAddress(launchServer);
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.onGameStarted(this, instance, version);
-            net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onGameStarted(
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.onGameStarted(this, instance, version);
+            net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onGameStarted(
                     this,
                     instance,
                     version,
@@ -517,7 +517,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             mStartupPrepared = true;
         } catch (Throwable e) {
             LaunchDiagnostics.fail(this, "Stopped: game setup failed", e);
-            Logger.appendToLog("Aerix: game setup failed: " + e.getClass().getName());
+            Logger.appendToLog("AstraForge: game setup failed: " + e.getClass().getName());
             Tools.showError(this, e, true);
         }
     }
@@ -584,15 +584,15 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mDrawerPullButton = findViewById(R.id.drawer_button);
         mFpsView = findViewById(R.id.main_fps_view);
         mGameMenuOverlay = findViewById(R.id.game_menu_overlay);
-        mAerixClientOverlay = findViewById(R.id.aerix_client_overlay);
+        mAstraForgeClientOverlay = findViewById(R.id.astraforge_client_overlay);
         mHotbarView = findViewById(R.id.hotbar_view);
-        if (instance != null && instance.isAerixClient && mAerixClientOverlay != null) {
-            mAerixClientOverlay.attachForInstance(instance);
+        if (instance != null && instance.isAstraForgeClient && mAstraForgeClientOverlay != null) {
+            mAstraForgeClientOverlay.attachForInstance(instance);
         } else if (mControlLayout != null) {
             // The wallpaper that can stand in for the black screen while the game starts. It is added
             // inside the control layout, above the game surface and under the buttons, so the controls
-            // and the Aerix menu button stay usable and visible the whole time.
-            net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.attach(mControlLayout);
+            // and the AstraForge menu button stay usable and visible the whole time.
+            net.kdt.pojavlaunch.astraforge.loading.AstraForgeLoadingWallpaper.attach(mControlLayout);
         }
     }
 
@@ -622,7 +622,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         if (mDrawerPullButton != null) mDrawerPullButton.refreshVisibility();
     }
 
-    /** Show the frame rate readout only when the player asked for it and the Aerix menu is hidden. */
+    /** Show the frame rate readout only when the player asked for it and the AstraForge menu is hidden. */
     private void updateFpsViewVisibility() {
         updateFpsViewVisibility(false, true);
     }
@@ -636,12 +636,12 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
      */
     private boolean updateFpsViewVisibility(boolean askOnly, boolean requireMenuHidden) {
         if (mFpsView == null && !askOnly) return false;
-        boolean isClient = instance != null && instance.isAerixClient;
-        // An Aerix Client instance used to have no readout at all, so "turn the FPS overlay off" was
+        boolean isClient = instance != null && instance.isAstraForgeClient;
+        // An AstraForge Client instance used to have no readout at all, so "turn the FPS overlay off" was
         // a setting nobody could reach there and "turn it on" nobody could obey: the A overlay now
         // owns that switch, and the launcher's preference still rules everywhere else.
         boolean wanted = isClient
-                ? net.kdt.pojavlaunch.aerix.client.AerixClientStore.INSTANCE.getFpsOverlayEnabled()
+                ? net.kdt.pojavlaunch.astraforge.client.AstraForgeClientStore.INSTANCE.getFpsOverlayEnabled()
                 : LauncherPreferences.PREF_SHOW_FPS;
         if (askOnly) return wanted;
         boolean show = wanted
@@ -672,11 +672,11 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     protected void onStart() {
         super.onStart();
         PLATFORM.setVisible(true);
-        net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onGameResumed(this);
-        net.kdt.pojavlaunch.aerix.music.AerixMusicController.INSTANCE.attach(this);
+        net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onGameResumed(this);
+        net.kdt.pojavlaunch.astraforge.music.AstraForgeMusicController.INSTANCE.attach(this);
         // The launcher's install queue stands aside while the game is on screen, and the adaptive
         // resolution stepper starts watching frame pacing.
-        net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.setGameActive(true);
+        net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.setGameActive(true);
         startAdaptiveResolution();
     }
 
@@ -687,18 +687,18 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
      * instead of dropping frames. The player's own slider value is the baseline it never exceeds.
      */
     private void startAdaptiveResolution() {
-        if (!net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.adaptiveResEnabled(this)) return;
+        if (!net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.adaptiveResEnabled(this)) return;
         if (mPerfResHandler == null) mPerfResHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-        net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.adaptiveResStart(LauncherPreferences.PREF_SCALE_FACTOR);
+        net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.adaptiveResStart(LauncherPreferences.PREF_SCALE_FACTOR);
         if (mPerfResTick == null) {
             mPerfResTick = new Runnable() {
                 @Override
                 public void run() {
                     if (mPerfResHandler == null) return;
-                    int fps = net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.sampleFps();
-                    int target = net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.adaptiveResTargetFps(
+                    int fps = net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.sampleFps();
+                    int target = net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.adaptiveResTargetFps(
                             GameActivity.this);
-                    Float next = net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.adaptiveResTick(fps, target);
+                    Float next = net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.adaptiveResTick(fps, target);
                     if (next != null && launcherGLView != null) {
                         LauncherPreferences.PREF_SCALE_FACTOR = next;
                         LauncherPreferences.DEFAULT_PREF.edit()
@@ -720,11 +720,11 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     protected void onStop() {
-        net.kdt.pojavlaunch.aerix.perf.AerixPerfTuner.setGameActive(false);
+        net.kdt.pojavlaunch.astraforge.perf.AstraForgePerfTuner.setGameActive(false);
         stopAdaptiveResolution();
         if (mRecorder != null) mRecorder.onGameStopped();
         PLATFORM.setVisible(false);
-        net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onGameStopped(this);
+        net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onGameStopped(this);
         super.onStop();
     }
 
@@ -732,16 +732,16 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_RUNNING_MODERATE) {
-            net.kdt.pojavlaunch.aerix.music.MusicArtworkImageKt.clearMusicArtworkCache();
-            net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.detach();
+            net.kdt.pojavlaunch.astraforge.music.MusicArtworkImageKt.clearMusicArtworkCache();
+            net.kdt.pojavlaunch.astraforge.loading.AstraForgeLoadingWallpaper.detach();
         }
     }
 
     @Override
     public void onLowMemory() {
         super.onLowMemory();
-        net.kdt.pojavlaunch.aerix.music.MusicArtworkImageKt.clearMusicArtworkCache();
-        net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.detach();
+        net.kdt.pojavlaunch.astraforge.music.MusicArtworkImageKt.clearMusicArtworkCache();
+        net.kdt.pojavlaunch.astraforge.loading.AstraForgeLoadingWallpaper.detach();
     }
 
     /**
@@ -796,25 +796,25 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         Logger.appendToLog("Display refresh: " + (honoured ? "confirmed at " : "device kept the panel at ")
                 + reachedHz + "Hz (asked for " + (int) Math.round(mRequestedRefreshHz) + "Hz)");
         runOnUiThread(() -> Toast.makeText(GameActivity.this,
-                getString(honoured ? R.string.aerix_max_refresh_done : R.string.aerix_max_refresh_refused,
+                getString(honoured ? R.string.astraforge_max_refresh_done : R.string.astraforge_max_refresh_refused,
                         reachedHz),
                 honoured ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show());
     }
 
     @Override
     protected void onDestroy() {
-        net.kdt.pojavlaunch.aerix.social.SocialBackend.onGameStopped();
-        net.kdt.pojavlaunch.aerix.social.SocialBackend.shutdownBackgroundActivity(getApplicationContext());
-        net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onGameDestroyed(this);
+        net.kdt.pojavlaunch.astraforge.social.SocialBackend.onGameStopped();
+        net.kdt.pojavlaunch.astraforge.social.SocialBackend.shutdownBackgroundActivity(getApplicationContext());
+        net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onGameDestroyed(this);
         // Nothing of ours outlives the activity: if the player backs out during the boot, the
         // wallpaper goes with the screen.
-        net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.detach();
-        if (mAerixClientOverlay != null) mAerixClientOverlay.onHostDestroy();
+        net.kdt.pojavlaunch.astraforge.loading.AstraForgeLoadingWallpaper.detach();
+        if (mAstraForgeClientOverlay != null) mAstraForgeClientOverlay.onHostDestroy();
         // The loopback endpoint that gave the game its profile and skin is done with the game.
-        net.kdt.pojavlaunch.aerix.bridge.AerixSkinServer.stop();
+        net.kdt.pojavlaunch.astraforge.bridge.AstraForgeSkinServer.stop();
         if (mRecorder != null) mRecorder.destroy();
         if (launcherGLView != null) launcherGLView.releaseSurfaceTee();
-        net.kdt.pojavlaunch.aerix.client.AerixKeyTapWindow.dismiss();
+        net.kdt.pojavlaunch.astraforge.client.AstraForgeKeyTapWindow.dismiss();
         super.onDestroy();
         ContextExecutor.clearActivity();
     }
@@ -899,8 +899,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             Toast.makeText(this, R.string.angelica_found_sfpew_notice, Toast.LENGTH_LONG).show();
         }
 
-        if (instance.isAerixClient) {
-            net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.syncLocalAssetsAtGameStart(this, instance);
+        if (instance.isAstraForgeClient) {
+            net.kdt.pojavlaunch.astraforge.client.AstraForgeClientInstaller.syncLocalAssetsAtGameStart(this, instance);
         }
         GameRunner.launchGame(this, account, instance, versionId, classpath, mGameRenderer);
         //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
@@ -915,7 +915,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
      * start the game again - what a player would otherwise have to do by hand, from the dashboard,
      * which is exactly the trip this panel used to send them on instead of switching.
      */
-    private void switchAccount(AerixAccount account) {
+    private void switchAccount(AstraForgeAccount account) {
         if (account == null) return;
         Logger.appendToLog("Switching account to " + account.getUsername()
                 + "; restarting the game");
@@ -942,7 +942,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
      * where it belongs and leaves the activity owning only the press itself.
      */
     private void openKeyTapPanel() {
-        net.kdt.pojavlaunch.aerix.client.AerixKeyTapWindow.show(this, this::sendHeldKeyPress);
+        net.kdt.pojavlaunch.astraforge.client.AstraForgeKeyTapWindow.show(this, this::sendHeldKeyPress);
     }
 
     /**
@@ -965,7 +965,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                 } catch (Throwable ignored) { }
             }, holdMs);
         } catch (Throwable t) {
-            net.kdt.pojavlaunch.Logger.appendToLog("Aerix key tap failed: " + t + "\n");
+            net.kdt.pojavlaunch.Logger.appendToLog("AstraForge key tap failed: " + t + "\n");
         }
     }
 
@@ -993,18 +993,18 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         loggerView.setVisibility(View.VISIBLE);
     }
 
-    /** Opens the existing in-game launcher settings (including resolution) from Aerix Client. */
+    /** Opens the existing in-game launcher settings (including resolution) from AstraForge Client. */
     /** The on-screen cursor is drawn by the launcher, so its scale can follow the slider at once. */
-    public void applyAerixPointerPreferences() {
+    public void applyAstraForgePointerPreferences() {
         if (launcherGLView == null || launcherGLView.mCursorView == null) return;
         launcherGLView.mCursorView.setCursorScale(LauncherPreferences.PREF_MOUSESCALE);
         // The chosen cursor image, its opacity and its anchor, straight from the settings page. The
         // skin object caches the decode, so this is cheap to call on every cursor-related change.
         launcherGLView.mCursorView.setCursorSkin(
-                net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.currentBitmap(this),
-                net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.getOpacityPercent(),
-                net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.getAnchoredCenter());
-        Logger.appendToLog("Aerix cursor: " + net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.report(this) + "\n");
+                net.kdt.pojavlaunch.astraforge.client.AstraForgeCursorSkin.INSTANCE.currentBitmap(this),
+                net.kdt.pojavlaunch.astraforge.client.AstraForgeCursorSkin.INSTANCE.getOpacityPercent(),
+                net.kdt.pojavlaunch.astraforge.client.AstraForgeCursorSkin.INSTANCE.getAnchoredCenter());
+        Logger.appendToLog("AstraForge cursor: " + net.kdt.pojavlaunch.astraforge.client.AstraForgeCursorSkin.INSTANCE.report(this) + "\n");
     }
 
     /**
@@ -1018,14 +1018,14 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         return LauncherPreferences.PREF_IGNORE_NOTCH;
     }
 
-    public void openAerixQuickSettings() { openQuickSettings(); }
+    public void openAstraForgeQuickSettings() { openQuickSettings(); }
 
     /** Re-evaluate the frame rate readout, for when the A overlay flips its switch mid-game. */
     public void refreshFpsViewVisibility() {
         updateFpsViewVisibility();
     }
 
-    public void openAerixScreenRecorder() {
+    public void openAstraForgeScreenRecorder() {
         if (mRecorder != null) mRecorder.show();
     }
 
@@ -1039,7 +1039,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         } else {
             mSuppressEscapeUntilMs = android.os.SystemClock.uptimeMillis() + 300L;
             if ((mGameMenuOverlay == null || !mGameMenuOverlay.isMenuShown())
-                    && (mAerixClientOverlay == null || !mAerixClientOverlay.isBlockingModalOpen())) {
+                    && (mAstraForgeClientOverlay == null || !mAstraForgeClientOverlay.isBlockingModalOpen())) {
                 launcherGLView.requestFocus();
             }
         }
@@ -1068,7 +1068,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
      * here and calls back through [net.kdt.pojavlaunch.recording.RecorderController.startWithChoice],
      * so there is exactly one copy of "which quality is selected" and one owner of the lifecycle.
      */
-    public net.kdt.pojavlaunch.recording.RecorderController getAerixRecorder() {
+    public net.kdt.pojavlaunch.recording.RecorderController getAstraForgeRecorder() {
         return mRecorder;
     }
 
@@ -1099,13 +1099,13 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
                 @Override
                 public void onCursorScaleChanged() {
-                    applyAerixPointerPreferences();
+                    applyAstraForgePointerPreferences();
                 }
 
                 @Override
                 public void onZoomStrengthChanged() {
                     // The bridge reads the strength from the request file, so push it again.
-                    net.kdt.pojavlaunch.aerix.client.ClientLiveOptionsBridge.syncAll();
+                    net.kdt.pojavlaunch.astraforge.client.ClientLiveOptionsBridge.syncAll();
                 }
             };
         }
@@ -1171,7 +1171,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             super.dispatchKeyEvent(event);
             return true;
         }
-        if (mAerixClientOverlay != null && mAerixClientOverlay.isBlockingModalOpen()) {
+        if (mAstraForgeClientOverlay != null && mAstraForgeClientOverlay.isBlockingModalOpen()) {
             int keyCode = event.getKeyCode();
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
                     || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
@@ -1179,8 +1179,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             }
             if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
                 if (event.getAction() == KeyEvent.ACTION_UP) {
-                    if (!mAerixClientOverlay.dismissKeyboardIfShown()) {
-                        mAerixClientOverlay.handleBackPress();
+                    if (!mAstraForgeClientOverlay.dismissKeyboardIfShown()) {
+                        mAstraForgeClientOverlay.handleBackPress();
                     }
                 }
                 return true;
@@ -1231,8 +1231,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     public void hideLoadingScreen(){
         updateFpsViewVisibility();
         // The game window is here: the wallpaper, and anything decoding it, goes now.
-        net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.detach();
-        if (mAerixClientOverlay != null) mAerixClientOverlay.onGlWindowReady();
+        net.kdt.pojavlaunch.astraforge.loading.AstraForgeLoadingWallpaper.detach();
+        if (mAstraForgeClientOverlay != null) mAstraForgeClientOverlay.onGlWindowReady();
     }
 
     @Override
@@ -1292,7 +1292,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},
                     REQUEST_STORAGE_PERMISSION);
         } else {
-            Toast.makeText(this, R.string.aerix_ingame_download_storage_error, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.astraforge_ingame_download_storage_error, Toast.LENGTH_LONG).show();
         }
     }
 

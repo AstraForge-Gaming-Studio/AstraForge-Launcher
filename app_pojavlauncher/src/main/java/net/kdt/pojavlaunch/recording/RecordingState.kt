@@ -13,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /** Cross-process recording phase synchronized between `:recorder` and `:game`. */
 object RecordingState {
-    const val ACTION = "net.al.aerixlauncher.RECORDING_STATE"
+    const val ACTION = "com.astraforge.launcher.RECORDING_STATE"
     private const val EXTRA_PHASE = "phase"
     private const val EXTRA_DETAIL = "detail"
     private const val EXTRA_STARTED_AT = "started_at"

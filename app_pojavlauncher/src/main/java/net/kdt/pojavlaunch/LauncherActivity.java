@@ -29,9 +29,9 @@ import androidx.fragment.app.FragmentManager;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import net.kdt.pojavlaunch.aerix.bridge.AerixPreferences;
-import net.kdt.pojavlaunch.aerix.bridge.AerixWindowInsets;
-import net.kdt.pojavlaunch.aerix.ui.AerixMainFragment;
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences;
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeWindowInsets;
+import net.kdt.pojavlaunch.astraforge.ui.AstraForgeMainFragment;
 import net.kdt.pojavlaunch.authenticator.accounts.Account;
 import net.kdt.pojavlaunch.authenticator.accounts.Accounts;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
@@ -41,8 +41,8 @@ import net.kdt.pojavlaunch.fragments.MainMenuFragment;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
 import net.kdt.pojavlaunch.fragments.SearchModFragment;
 import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
-import net.kdt.pojavlaunch.aerix.ui.AerixNav;
-import net.kdt.pojavlaunch.aerix.ui.LauncherSection;
+import net.kdt.pojavlaunch.astraforge.ui.AstraForgeNav;
+import net.kdt.pojavlaunch.astraforge.ui.LauncherSection;
 import net.kdt.pojavlaunch.instances.Instance;
 import net.kdt.pojavlaunch.instances.InstanceInstaller;
 import net.kdt.pojavlaunch.instances.Instances;
@@ -65,7 +65,7 @@ import java.io.IOException;
 
 public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
-    public static final String EXTRA_PLAY_INTRO = "net.al.aerixlauncher.PLAY_INTRO";
+    public static final String EXTRA_PLAY_INTRO = "com.astraforge.launcher.PLAY_INTRO";
     private static final String PREF_MIGRATION_NOTICE_SNOOZED_UNTIL = "migrationNoticeSnoozedUntil";
     private static final long MIGRATION_NOTICE_SNOOZE_MILLIS = 7L * 24L * 60L * 60L * 1000L;
     private static final long MIGRATION_PICKER_SNOOZE_MILLIS = 5L * 60L * 1000L;
@@ -77,9 +77,9 @@ public class LauncherActivity extends BaseActivity {
     private NotificationManager mNotificationManager;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
     private ActivityResultLauncher<Uri> mMigrationTreeLauncher;
-    private net.kdt.pojavlaunch.aerix.ui.AerixIntroController mIntroController;
+    private net.kdt.pojavlaunch.astraforge.ui.AstraForgeIntroController mIntroController;
 
-    /* Aerix: the floating home button is shown only while a Pojav screen sits above the Aerix shell */
+    /* AstraForge: the floating home button is shown only while a Pojav screen sits above the AstraForge shell */
     private final FragmentManager.OnBackStackChangedListener mBackStackListener = this::updateHomeButton;
 
     /* Listener for the back button in settings */
@@ -94,10 +94,10 @@ public class LauncherActivity extends BaseActivity {
         FragmentManager manager = getSupportFragmentManager();
         if(!value || manager.isStateSaved()) return false;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        // Allow starting the add account only from the Aerix shell or the classic main menu
-        if(fragment instanceof AerixMainFragment) {
-            // The Aerix shell shows its own Add Account page (Microsoft / Ely.by / Offline)
-            AerixNav.INSTANCE.navigate(LauncherSection.ADD_ACCOUNT);
+        // Allow starting the add account only from the AstraForge shell or the classic main menu
+        if(fragment instanceof AstraForgeMainFragment) {
+            // The AstraForge shell shows its own Add Account page (Microsoft / Ely.by / Offline)
+            AstraForgeNav.INSTANCE.navigate(LauncherSection.ADD_ACCOUNT);
             return false;
         }
         if(!(fragment instanceof MainMenuFragment)) return false;
@@ -106,7 +106,7 @@ public class LauncherActivity extends BaseActivity {
         return false;
     };
 
-    /* Listener for the floating home button: settings now live in the Aerix shell */
+    /* Listener for the floating home button: settings now live in the AstraForge shell */
     private final View.OnClickListener mHomeButtonListener = v -> {
         FragmentManager manager = getSupportFragmentManager();
         if(manager.isStateSaved()) return;
@@ -165,8 +165,8 @@ public class LauncherActivity extends BaseActivity {
     };
     @Override
     protected boolean shouldIgnoreNotch() {
-        // The Aerix shell draws its wallpaper under the whole display and keeps the rail and the
-        // pages inside the safe area itself (AerixWindowInsets), so the window may use the cutout.
+        // The AstraForge shell draws its wallpaper under the whole display and keeps the rail and the
+        // pages inside the safe area itself (AstraForgeWindowInsets), so the window may use the cutout.
         // Following the "Ignore notch" video preference here reserved a strip of the display for
         // the camera and painted it black next to the UI.
         return true;
@@ -174,8 +174,8 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     public boolean setFullscreen() {
-        // Aerix "launcherFullScreen"; BaseActivity passes it to Tools.setInsetsMode
-        return AerixPreferences.INSTANCE.getFullScreen();
+        // AstraForge "launcherFullScreen"; BaseActivity passes it to Tools.setInsetsMode
+        return AstraForgePreferences.INSTANCE.getFullScreen();
     }
 
     /**
@@ -187,36 +187,36 @@ public class LauncherActivity extends BaseActivity {
     private void handleSocialSignIn(Intent intent) {
         if (intent == null || intent.getData() == null) return;
         String data = intent.getData().toString();
-        // aerix-social://chat/dm/<peerId> or aerix-social://chat/party/<partyId> from notification tap
-        if (data.startsWith("aerix-social://chat/dm/")) {
-            String peerId = android.net.Uri.decode(data.substring("aerix-social://chat/dm/".length()));
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.requestOpenConversation(peerId, null);
-            net.kdt.pojavlaunch.aerix.ui.AerixNav.INSTANCE
-                    .navigate(net.kdt.pojavlaunch.aerix.ui.LauncherSection.SOCIALS);
+        // astraforge-social://chat/dm/<peerId> or astraforge-social://chat/party/<partyId> from notification tap
+        if (data.startsWith("astraforge-social://chat/dm/")) {
+            String peerId = android.net.Uri.decode(data.substring("astraforge-social://chat/dm/".length()));
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(getApplicationContext());
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.requestOpenConversation(peerId, null);
+            net.kdt.pojavlaunch.astraforge.ui.AstraForgeNav.INSTANCE
+                    .navigate(net.kdt.pojavlaunch.astraforge.ui.LauncherSection.SOCIALS);
             return;
         }
-        if (data.startsWith("aerix-social://chat/party/")) {
-            String partyId = android.net.Uri.decode(data.substring("aerix-social://chat/party/".length()));
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.requestOpenConversation(null, partyId);
-            net.kdt.pojavlaunch.aerix.ui.AerixNav.INSTANCE
-                    .navigate(net.kdt.pojavlaunch.aerix.ui.LauncherSection.SOCIALS);
+        if (data.startsWith("astraforge-social://chat/party/")) {
+            String partyId = android.net.Uri.decode(data.substring("astraforge-social://chat/party/".length()));
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(getApplicationContext());
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.requestOpenConversation(null, partyId);
+            net.kdt.pojavlaunch.astraforge.ui.AstraForgeNav.INSTANCE
+                    .navigate(net.kdt.pojavlaunch.astraforge.ui.LauncherSection.SOCIALS);
             return;
         }
-        // aerix-social://friend/CODE opens that player's card inside the social space.
-        if (data.startsWith("aerix-social://friend/")) {
-            String code = data.substring("aerix-social://friend/".length());
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
-            net.kdt.pojavlaunch.aerix.social.SocialBackend.acceptInvite(code);
-            net.kdt.pojavlaunch.aerix.ui.AerixNav.INSTANCE
-                    .navigate(net.kdt.pojavlaunch.aerix.ui.LauncherSection.SOCIALS);
+        // astraforge-social://friend/CODE opens that player's card inside the social space.
+        if (data.startsWith("astraforge-social://friend/")) {
+            String code = data.substring("astraforge-social://friend/".length());
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(getApplicationContext());
+            net.kdt.pojavlaunch.astraforge.social.SocialBackend.acceptInvite(code);
+            net.kdt.pojavlaunch.astraforge.ui.AstraForgeNav.INSTANCE
+                    .navigate(net.kdt.pojavlaunch.astraforge.ui.LauncherSection.SOCIALS);
             return;
         }
-        if (!data.startsWith(net.kdt.pojavlaunch.aerix.social.SocialBackend.OAUTH_REDIRECT)) return;
-        net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
-        boolean pending = net.kdt.pojavlaunch.aerix.social.SocialBackend.completeBrowserSession(data, success ->
-                Toast.makeText(getApplicationContext(), success ? "Signed in to Aerix" : "Google sign-in did not complete",
+        if (!data.startsWith(net.kdt.pojavlaunch.astraforge.social.SocialBackend.OAUTH_REDIRECT)) return;
+        net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(getApplicationContext());
+        boolean pending = net.kdt.pojavlaunch.astraforge.social.SocialBackend.completeBrowserSession(data, success ->
+                Toast.makeText(getApplicationContext(), success ? "Signed in to AstraForge" : "Google sign-in did not complete",
                         Toast.LENGTH_LONG).show());
         if (!pending) Toast.makeText(this, "Sign-in did not complete; please try again", Toast.LENGTH_LONG).show();
     }
@@ -231,11 +231,11 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Must run before BaseActivity.onCreate, which reads setFullscreen()
-        AerixPreferences.INSTANCE.init(getApplicationContext());
+        AstraForgePreferences.INSTANCE.init(getApplicationContext());
         super.onCreate(savedInstanceState);
         Tools.ensureStorageConstants(getApplicationContext());
-        net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
-        net.kdt.pojavlaunch.aerix.social.SocialMessagingService.markLauncherSessionOpened(getApplicationContext());
+        net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(getApplicationContext());
+        net.kdt.pojavlaunch.astraforge.social.SocialMessagingService.markLauncherSessionOpened(getApplicationContext());
         handleSocialSignIn(getIntent());
         // The decor receives the insets before the content view consumes them for its padding.
         // Publishing them lets the Compose shell keep the rail and the pages on the safe area
@@ -250,13 +250,13 @@ public class LauncherActivity extends BaseActivity {
             // bezel area, so content that reaches the physical edge is covered by the frame anyway;
             // the rail carries its own padding, which keeps its tap targets clear of the hole.
             Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
-            Insets bars = AerixPreferences.INSTANCE.getFullScreen()
+            Insets bars = AstraForgePreferences.INSTANCE.getFullScreen()
                     ? Insets.NONE
                     : insets.getInsets(WindowInsetsCompat.Type.systemBars());
             // androidx.core's Insets publishes plain fields, not getters.
             int top = Math.max(cutout.top, bars.top);
             int bottom = Math.max(cutout.bottom, bars.bottom);
-            AerixWindowInsets.INSTANCE.update(bars.left, top, bars.right, bottom);
+            AstraForgeWindowInsets.INSTANCE.update(bars.left, top, bars.right, bottom);
             return insets;
         });
         setContentView(R.layout.activity_pojav_launcher);
@@ -266,7 +266,7 @@ public class LauncherActivity extends BaseActivity {
             android.view.ViewGroup contentRoot = findViewById(android.R.id.content);
             View mainContent = contentRoot != null ? contentRoot.getChildAt(0) : null;
             if (mainContent != null) {
-                mIntroController = new net.kdt.pojavlaunch.aerix.ui.AerixIntroController(
+                mIntroController = new net.kdt.pojavlaunch.astraforge.ui.AstraForgeIntroController(
                         this, mainContent, () -> { mIntroController = null; return kotlin.Unit.INSTANCE; });
             }
         }
@@ -291,7 +291,7 @@ public class LauncherActivity extends BaseActivity {
                     if(!isAllowed) Tools.runOnUiThread(() -> Toast.makeText(this, R.string.notification_permission_toast, Toast.LENGTH_LONG).show());
                 }
         );
-        // First-time notification ON/OFF choice is handled by Aerix FirstRunNotificationPopupHost.
+        // First-time notification ON/OFF choice is handled by AstraForge FirstRunNotificationPopupHost.
         if(LauncherPreferences.PREF_MIGRATION_NOTICE)
             PojavApplication.sExecutorService.submit(this::checkPreviousInstalls);
 
@@ -350,7 +350,7 @@ public class LauncherActivity extends BaseActivity {
         intent.removeExtra(Tools.EXTRA_SWITCH_INSTANCE);
         intent.removeExtra(Tools.EXTRA_LAUNCH_SERVER);
         if (launchServer != null && !launchServer.isEmpty()) {
-            net.kdt.pojavlaunch.aerix.bridge.PojavLaunchBridge.setPendingServerAddress(launchServer);
+            net.kdt.pojavlaunch.astraforge.bridge.PojavLaunchBridge.setPendingServerAddress(launchServer);
         }
         // After the first layout: the launch pipeline reads preferences the shell sets up, and the
         // progress overlay has to exist before it is asked to show itself.
@@ -397,12 +397,12 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onLauncherStarted(this);
+        net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onLauncherStarted(this);
     }
 
     @Override
     protected void onStop() {
-        net.kdt.pojavlaunch.aerix.discord.AerixDiscordPresence.onLauncherStopped(this);
+        net.kdt.pojavlaunch.astraforge.discord.AstraForgeDiscordPresence.onLauncherStopped(this);
         super.onStop();
     }
 
@@ -411,7 +411,7 @@ public class LauncherActivity extends BaseActivity {
         super.onResume();
         ContextExecutor.setActivity(this);
         // The game activity is a separate process and may have changed Client settings.
-        net.kdt.pojavlaunch.aerix.client.AerixClientStore.INSTANCE.reload(getApplicationContext());
+        net.kdt.pojavlaunch.astraforge.client.AstraForgeClientStore.INSTANCE.reload(getApplicationContext());
         InstanceInstaller.postInstallCheck(this);
     }
 
@@ -518,7 +518,8 @@ public class LauncherActivity extends BaseActivity {
         if (System.currentTimeMillis() < snoozedUntil) return;
 
         final String[] legacyPackages = {
-                "net.kdt.pojavlaunch", "net.kdt.pojavlaunch.debug", "net.kdt.pojavlaunch.pub"
+                "net.kdt.pojavlaunch", "net.kdt.pojavlaunch.debug", "net.kdt.pojavlaunch.pub",
+                "net.al.aerixlauncher", "net.al.aerixlauncher.debug", "net.al.aerixlauncher.pub"
         };
         for (String packageName : legacyPackages) {
             Intent launchIntent = getPackageManager().getLaunchIntentForPackage(packageName);
@@ -618,7 +619,7 @@ public class LauncherActivity extends BaseActivity {
     /** Stuff all the view boilerplate here */
     private void bindViews(){
         mFragmentView = findViewById(R.id.container_fragment);
-        mHomeButton = findViewById(R.id.aerix_home_button);
+        mHomeButton = findViewById(R.id.astraforge_home_button);
         mProgressLayout = findViewById(R.id.progress_layout);
     }
 }

@@ -21,8 +21,8 @@ version_file = (ROOT / "version.properties").read_text()
 version = [l.split("=", 1)[1].strip() for l in version_file.splitlines()
            if l.startswith("versionName=")][0]
 gradle = (ROOT / "app_pojavlauncher/build.gradle").read_text()
-policy = (JAVA / "aerix/bridge/LauncherUpdatePolicy.kt").read_text()
-updater = (JAVA / "aerix/bridge/LauncherUpdater.kt").read_text()
+policy = (JAVA / "astraforge/bridge/LauncherUpdatePolicy.kt").read_text()
+updater = (JAVA / "astraforge/bridge/LauncherUpdater.kt").read_text()
 release_wf = (ROOT / ".github/workflows/release.yml").read_text()
 
 problems = []
@@ -35,7 +35,7 @@ def check(condition, message):
 
 # ── 1. The version, and a versionCode that actually goes up ───────────────────────────────────
 check(version == "2.6.1", f"this release is 2.6.1, version.properties says {version}")
-check("def AERIX_VERSION_CODE = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]"
+check("def ASTRAFORGE_VERSION_CODE = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]"
       in gradle,
       "the versionCode must keep deriving from versionName, or the two can drift apart")
 parts = [int(p) for p in version.split(".")]
@@ -101,8 +101,8 @@ check("2.6.0" in notes and "2.4.1" in notes,
       "the notes must explain in-place upgrading over 2.6.0 and 2.4.1")
 
 # ── 4. A testing build must not pretend it can update itself ────────────────────────────────
-updater_src = (JAVA / "aerix/bridge/LauncherUpdater.kt").read_text()
-dialog_src = (JAVA / "aerix/ui/screens/LauncherUpdateDialog.kt").read_text()
+updater_src = (JAVA / "astraforge/bridge/LauncherUpdater.kt").read_text()
+dialog_src = (JAVA / "astraforge/ui/screens/LauncherUpdateDialog.kt").read_text()
 check("applicationIdSuffix '.debug'" in gradle,
       "the testing channel must still be a different package, which is why it cannot be updated")
 check('fun isTestChannel(): Boolean = BuildConfig.APPLICATION_ID.endsWith(".debug")' in updater_src,

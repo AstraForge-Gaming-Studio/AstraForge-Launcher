@@ -5,12 +5,12 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-AERIX = ROOT / "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/aerix"
+ASTRAFORGE = ROOT / "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/astraforge"
 
-fast_installer = (AERIX / "fastclient/FastClientInstaller.kt").read_text()
-fast_screen = (AERIX / "ui/screens/FastClientScreen.kt").read_text()
-modpacks_screen = (AERIX / "ui/screens/ModpacksScreen.kt").read_text()
-pack_dialog = (AERIX / "ui/screens/AerixPackSearchDialog.kt").read_text()
+fast_installer = (ASTRAFORGE / "fastclient/FastClientInstaller.kt").read_text()
+fast_screen = (ASTRAFORGE / "ui/screens/FastClientScreen.kt").read_text()
+modpacks_screen = (ASTRAFORGE / "ui/screens/ModpacksScreen.kt").read_text()
+pack_dialog = (ASTRAFORGE / "ui/screens/AstraForgePackSearchDialog.kt").read_text()
 manifest = json.loads((ROOT / "modpacks/modpacks.json").read_text())
 
 problems = []
@@ -45,13 +45,13 @@ check("showInstallChoice" in modpacks_screen,
 check("FastClientInstaller.builds.firstOrNull { it.minecraft == selected.mcVersion }" in modpacks_screen,
       "ModpacksScreen must match FastClient build by selected.mcVersion")
 check("selected.mcVersion in ClientVersions.RELEASES" in modpacks_screen,
-      "ModpacksScreen must check Aerix Client release compatibility by selected.mcVersion")
+      "ModpacksScreen must check AstraForge Client release compatibility by selected.mcVersion")
 check("Install modpack only (${selected.mcVersion})" in modpacks_screen,
       "ModpacksScreen popup must offer installing the modpack only")
 check("Install with FastClient (${fastClientBuild.minecraft})" in modpacks_screen,
       "ModpacksScreen popup must offer installing with the matching FastClient version")
-check("Install with Aerix Client (${selected.mcVersion})" in modpacks_screen,
-      "ModpacksScreen popup must offer installing with the matching Aerix Client version")
+check("Install with AstraForge Client (${selected.mcVersion})" in modpacks_screen,
+      "ModpacksScreen popup must offer installing with the matching AstraForge Client version")
 check("FastClientInstaller.installIntoInstance(context, created, fastClientBuild)" in modpacks_screen,
       "ModpacksScreen must install the matching FastClient build into the created modpack instance")
 
@@ -61,23 +61,23 @@ check("installChoiceFor" in fast_screen,
 check("Install client only (FastClient ${build.minecraft})" in fast_screen,
       "FastClientScreen popup must offer standalone client install")
 check("Install with ${pack.name} modpack (${version.mcVersion})" in fast_screen,
-      "FastClientScreen popup must offer matching Team Aerix modpack + FastClient install")
+      "FastClientScreen popup must offer matching Team AstraForge modpack + FastClient install")
 check("Install with modpack (search ${build.minecraft})" in fast_screen,
       "FastClientScreen popup must allow searching modpacks locked to build.minecraft")
-check("AerixModpackCatalog.load()" in fast_screen,
-      "FastClientScreen must load AerixModpackCatalog so Mx Boost matches 1.21.1")
+check("AstraForgeModpackCatalog.load()" in fast_screen,
+      "FastClientScreen must load AstraForgeModpackCatalog so Mx Boost matches 1.21.1")
 check("FastClientInstaller.installIntoInstance(activity, created, build)" in fast_screen,
       "FastClientScreen must add the matching FastClient build into the installed modpack instance")
 
-# 5. AerixPackSearchDialog asks for both SAHIL and MX_INSPIRE and dispatches the right client
+# 5. AstraForgePackSearchDialog asks for both SAHIL and MX_INSPIRE and dispatches the right client
 check("lockedMinecraft: String? = null" in pack_dialog,
-      "AerixPackSearchDialog must support narrowing pack versions to a chosen Minecraft version")
+      "AstraForgePackSearchDialog must support narrowing pack versions to a chosen Minecraft version")
 check("FastClientInstaller.builds.firstOrNull { it.minecraft == offer.minecraft }" in pack_dialog,
-      "AerixPackSearchDialog must match FastClient build to offer.minecraft")
+      "AstraForgePackSearchDialog must match FastClient build to offer.minecraft")
 check("FastClientInstaller.installIntoInstance(activity, created, build)" in pack_dialog,
-      "AerixPackSearchDialog must install FastClient when MX_INSPIRE confirms Install with client")
-check("AerixClientInstaller.updateOwnMods(activity, created)" in pack_dialog,
-      "AerixPackSearchDialog must install Aerix Client when SAHIL confirms Install with client")
+      "AstraForgePackSearchDialog must install FastClient when MX_INSPIRE confirms Install with client")
+check("AstraForgeClientInstaller.updateOwnMods(activity, created)" in pack_dialog,
+      "AstraForgePackSearchDialog must install AstraForge Client when SAHIL confirms Install with client")
 
 if problems:
     print("mx_inspire_install_choice_smoke: FAILED")

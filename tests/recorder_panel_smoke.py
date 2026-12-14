@@ -9,7 +9,7 @@ JAVA = ROOT / "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch"
 panel = (JAVA / "recording/RecorderPanel.kt").read_text()
 controller = (JAVA / "recording/RecorderController.kt").read_text()
 ui_state = (JAVA / "recording/RecorderUiState.kt").read_text()
-overlay = (JAVA / "aerix/client/AerixClientOverlayView.kt").read_text()
+overlay = (JAVA / "astraforge/client/AstraForgeClientOverlayView.kt").read_text()
 activity = (JAVA / "game/GameActivity.java").read_text()
 options = (JAVA / "recording/RecordingOptions.kt").read_text()
 
@@ -21,7 +21,7 @@ def check(condition, message):
         problems.append(message)
 
 
-# 1. Shared reactive Compose state between controller and panel, never drawn inside AerixClientOverlayView.
+# 1. Shared reactive Compose state between controller and panel, never drawn inside AstraForgeClientOverlayView.
 check("object RecorderUiState" in ui_state, "RecorderUiState must exist")
 for name in ("show", "active", "phase", "detail", "startedAtElapsedMs"):
     check(re.search(rf"\bval {name}\b", ui_state) is not None, f"RecorderUiState.{name} missing")
@@ -30,7 +30,7 @@ for name in ("show", "active", "phase", "detail", "startedAtElapsedMs"):
               f"panel must read RecorderUiState.{name}")
     check(re.search(rf"\bRecorderUiState\.{name}\b", overlay) is None,
           f"overlay must not read RecorderUiState.{name}")
-check("RecorderPanel(" not in overlay, "panel must not live inside AerixClientOverlayView")
+check("RecorderPanel(" not in overlay, "panel must not live inside AstraForgeClientOverlayView")
 
 # 2. Presets come from hardware-validated RecordingOptions.supported and resolve cleanly.
 check("configs.firstOrNull { it.quality == quality && it.fps == fps }" in panel,
@@ -73,15 +73,15 @@ check("Spinner(" not in controller and "ArrayAdapter" not in controller,
       "old Spinner dialog widgets must stay deleted")
 
 # 6. Activity exposes controller & all audio sources exist.
-check("public net.kdt.pojavlaunch.recording.RecorderController getAerixRecorder()" in activity,
-      "GameActivity must expose getAerixRecorder()")
+check("public net.kdt.pojavlaunch.recording.RecorderController getAstraForgeRecorder()" in activity,
+      "GameActivity must expose getAstraForgeRecorder()")
 check("public void onRecorderPanelVisibilityChanged(boolean shown)" in activity,
       "GameActivity must release pointer capture / focus when recorder panel opens")
 for source in ("GAME", "MICROPHONE", "BOTH", "NONE"):
     check(source in options, f"audio source {source} must exist")
 
 # 8. Recorder button & responsiveness regressions stay fixed.
-check("AerixWindowInsets.padding()" in panel,
+check("AstraForgeWindowInsets.padding()" in panel,
       "panel must respect system bar / cutout insets so buttons are never clipped")
 check("candidates.filter { it.quality <= quality }" in panel,
       "tapping an FPS chip must auto-pick a compatible resolution instead of disabling Start Recording")
@@ -93,7 +93,7 @@ check("onRecorderPanelVisibilityChanged(" in controller,
       "controller must notify GameActivity when panel opens/closes")
 
 # 7. Stay wired into CI.
-for workflow in ("aerix-debug.yml", "release.yml"):
+for workflow in ("astraforge-debug.yml", "release.yml"):
     text = (ROOT / ".github/workflows" / workflow).read_text()
     check("recorder_panel_smoke.py" in text, f"{workflow} must run recorder_panel_smoke.py")
 

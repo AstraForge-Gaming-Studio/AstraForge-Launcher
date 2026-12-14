@@ -11,9 +11,9 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
-import net.kdt.pojavlaunch.aerix.bridge.AerixPreferences;
-import net.kdt.pojavlaunch.aerix.ui.screens.ImportControlHost;
-import net.kdt.pojavlaunch.aerix.ui.screens.ImportControlUiState;
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences;
+import net.kdt.pojavlaunch.astraforge.ui.screens.ImportControlHost;
+import net.kdt.pojavlaunch.astraforge.ui.screens.ImportControlUiState;
 import net.kdt.pojavlaunch.customcontrols.ControlLayoutImporter;
 import net.kdt.pojavlaunch.customcontrols.LayoutBitmaps;
 import net.kdt.pojavlaunch.customcontrols.LayoutConverter;
@@ -42,7 +42,7 @@ public class ImportControlActivity extends BaseActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        AerixPreferences.INSTANCE.init(getApplicationContext());
+        AstraForgePreferences.INSTANCE.init(getApplicationContext());
         super.onCreate(savedInstanceState);
         if (Tools.checkStorageInteractive(this)) {
             Tools.initStorageConstants(getApplicationContext());
@@ -62,7 +62,7 @@ public class ImportControlActivity extends BaseActivity {
 
     @Override
     public boolean setFullscreen() {
-        return AerixPreferences.INSTANCE.getFullScreen();
+        return AstraForgePreferences.INSTANCE.getFullScreen();
     }
 
     @Override
@@ -233,7 +233,7 @@ public class ImportControlActivity extends BaseActivity {
                     Math.min(Tools.currentDisplayMetrics.widthPixels, Tools.currentDisplayMetrics.heightPixels));
             if (format == ControlLayoutImporter.Format.POJAV) {
                 if (LayoutConverter.loadFromString(this, size, layout.mControlsJson) == null) return null;
-                return "Aerix / Pojav JSON · Verified";
+                return "AstraForge / Pojav JSON · Verified";
             }
             ControlLayoutImporter.Result result = ControlLayoutImporter.convert(this, size, layoutJobj, format);
             if (result == null) return null;

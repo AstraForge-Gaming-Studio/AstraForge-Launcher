@@ -157,7 +157,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
             boolean pointerCapable = accessibility != null
                 && accessibility.isTouchExplorationEnabled();
             net.kdt.pojavlaunch.Logger.appendToLog(
-                "Aerix mouse: " + (present ? "a physical pointer was seen" : "no physical pointer")
+                "AstraForge mouse: " + (present ? "a physical pointer was seen" : "no physical pointer")
                     + "; Android draws a system pointer only when accessibility is on, which is "
                     + (pointerCapable ? "on" : "OFF") + " for this device.\n");
         } catch (Throwable ignored) { }
@@ -167,7 +167,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         return event.getDevice() != null && !event.getDevice().isVirtual();
     }
 
-    /** Restore Aerix's virtual cursor when touch focus returns after a system popup or overlay. */
+    /** Restore AstraForge's virtual cursor when touch focus returns after a system popup or overlay. */
     public void restoreVirtualCursorIfTouch() {
         noteHardwarePointer(false);
     }

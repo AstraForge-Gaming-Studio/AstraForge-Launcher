@@ -1,4 +1,4 @@
-package net.kdt.pojavlaunch.aerix.bridge
+package net.kdt.pojavlaunch.astraforge.bridge
 import android.content.Context
 import net.kdt.pojavlaunch.authenticator.accounts.Account
 import java.io.File

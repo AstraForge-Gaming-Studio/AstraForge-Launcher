@@ -133,18 +133,18 @@ static void* mock_egl_get_proc(const char* name) {
 }
 
 int main(void) {
-    unsetenv("AERIX_LTW_COMPAT_GUARD");
-    assert(!aerix_ltw_guard_is_active());
-    setenv("AERIX_LTW_COMPAT_GUARD", "1", 1);
-    assert(aerix_ltw_guard_is_active());
+    unsetenv("ASTRAFORGE_LTW_COMPAT_GUARD");
+    assert(!astraforge_ltw_guard_is_active());
+    setenv("ASTRAFORGE_LTW_COMPAT_GUARD", "1", 1);
+    assert(astraforge_ltw_guard_is_active());
 
     int dummy_handle = 42;
-    aerix_ltw_guard_set_driver(&dummy_handle, mock_egl_get_proc);
-    assert(aerix_ltw_guard_get_driver_handle() == &dummy_handle);
+    astraforge_ltw_guard_set_driver(&dummy_handle, mock_egl_get_proc);
+    assert(astraforge_ltw_guard_get_driver_handle() == &dummy_handle);
 
     // 1. glShaderSource with count > 1 and negative length[i]
     typedef void (*pfn_shader_src)(GLuint, GLsizei, const GLchar* const*, const GLint*);
-    pfn_shader_src shader_src = (pfn_shader_src) aerix_ltw_egl_get_proc_address("glShaderSource");
+    pfn_shader_src shader_src = (pfn_shader_src) astraforge_ltw_egl_get_proc_address("glShaderSource");
     assert(shader_src != NULL && shader_src != mock_glShaderSource);
     const char* parts[3] = { "#version 150\n", "void main() {", "}\nXYZ" };
     GLint lens[3] = { -1, 13, 2 };
@@ -155,7 +155,7 @@ int main(void) {
 
     // 2. glCheckFramebufferStatus on FBO 0, untracked FBO, and valid FBO
     typedef GLenum (*pfn_check_fb)(GLenum);
-    pfn_check_fb check_fb = (pfn_check_fb) aerix_ltw_egl_get_proc_address("glCheckFramebufferStatus");
+    pfn_check_fb check_fb = (pfn_check_fb) astraforge_ltw_egl_get_proc_address("glCheckFramebufferStatus");
     g_draw_fbo = 0;
     assert(check_fb(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
     assert(g_check_fbo_calls == 0);
@@ -169,7 +169,7 @@ int main(void) {
 
     // 3. glClearTexImage with NULL data + FBO restoration
     typedef void (*pfn_clear_tex)(GLuint, GLint, GLenum, GLenum, const void*);
-    pfn_clear_tex clear_tex = (pfn_clear_tex) aerix_ltw_egl_get_proc_address("glClearTexImage");
+    pfn_clear_tex clear_tex = (pfn_clear_tex) astraforge_ltw_egl_get_proc_address("glClearTexImage");
     g_draw_fbo = 7;
     clear_tex(3, 0, 0x1908u, 0x1401u, NULL);
     assert(g_clear_tex_calls == 1);
@@ -179,8 +179,8 @@ int main(void) {
     // 4. glPixelStorei / glPixelStoref PACK_ALIGNMENT fallthrough compensation
     typedef void (*pfn_ps_i)(GLenum, GLint);
     typedef void (*pfn_ps_f)(GLenum, GLfloat);
-    pfn_ps_i ps_i = (pfn_ps_i) aerix_ltw_egl_get_proc_address("glPixelStorei");
-    pfn_ps_f ps_f = (pfn_ps_f) aerix_ltw_egl_get_proc_address("glPixelStoref");
+    pfn_ps_i ps_i = (pfn_ps_i) astraforge_ltw_egl_get_proc_address("glPixelStorei");
+    pfn_ps_f ps_f = (pfn_ps_f) astraforge_ltw_egl_get_proc_address("glPixelStoref");
     ps_i(GL_UNPACK_SWAP_BYTES, GL_FALSE);
     assert(g_unpack_swap_bytes_state == GL_FALSE);
     ps_i(GL_PACK_ALIGNMENT, 1);
@@ -191,7 +191,7 @@ int main(void) {
 
     // 5. glMultiDrawElementsBaseVertex invalid/large drawcount
     typedef void (*pfn_mdebv)(GLenum, const GLsizei*, GLenum, const void* const*, GLsizei, const GLint*);
-    pfn_mdebv mdebv = (pfn_mdebv) aerix_ltw_egl_get_proc_address("glMultiDrawElementsBaseVertex");
+    pfn_mdebv mdebv = (pfn_mdebv) astraforge_ltw_egl_get_proc_address("glMultiDrawElementsBaseVertex");
     GLsizei counts[5000] = { 0 };
     const void* idxs[5000] = { 0 };
     GLint bvs[5000] = { 0 };

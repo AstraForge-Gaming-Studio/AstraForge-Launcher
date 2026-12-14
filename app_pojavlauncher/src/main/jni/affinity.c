@@ -30,7 +30,7 @@ void bigcore_format_cpu_path(char* buffer, unsigned int cpu_core) {
  * tri-cluster SoCs, or all cores when frequencies are uniform). Pinning to only a single core
  * causes severe thread contention when multiple render/game threads call make_big_core_affine().
  */
-unsigned int aerix_select_big_cores(const unsigned long* freqs, unsigned int core_count,
+unsigned int astraforge_select_big_cores(const unsigned long* freqs, unsigned int core_count,
                                     bool* selected_out) {
     if (core_count == 0) return 0;
     unsigned long min_freq = 0;
@@ -81,7 +81,7 @@ static void create_affinity_set() {
         }
         corecnt++;
     }
-    unsigned int picked = aerix_select_big_cores(freqs, corecnt, selected);
+    unsigned int picked = astraforge_select_big_cores(freqs, corecnt, selected);
     CPU_ZERO(&bigcore_affinity_set);
     if (picked == 0) {
         has_affinity_set = false;
@@ -122,7 +122,7 @@ void make_big_core_affine() {
  * the in-game booster.
  */
 JNIEXPORT jboolean JNICALL
-Java_net_kdt_pojavlaunch_aerix_booster_AerixGameBooster_nativePinBigCores(JNIEnv* env, jclass clazz) {
+Java_net_kdt_pojavlaunch_astraforge_booster_AstraForgeGameBooster_nativePinBigCores(JNIEnv* env, jclass clazz) {
     (void)env; (void)clazz;
     make_big_core_affine();
     return big_core_affine ? JNI_TRUE : JNI_FALSE;

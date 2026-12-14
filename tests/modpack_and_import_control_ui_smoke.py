@@ -17,15 +17,15 @@ def read(path: Path) -> str:
 
 def main() -> int:
     # 1. ModpackBrowserScreen.kt
-    modpack_kt = read(JAVA_ROOT / "aerix/ui/screens/ModpackBrowserScreen.kt")
+    modpack_kt = read(JAVA_ROOT / "astraforge/ui/screens/ModpackBrowserScreen.kt")
     for token in [
         "fun ModpackBrowserScreen(",
         "object ModpackBrowserHost",
         "ModpackSourceFilter",
-        "AerixBackground",
-        "AerixWindowInsets.padding()",
+        "AstraForgeBackground",
+        "AstraForgeWindowInsets.padding()",
         "PillTabs(",
-        "AerixPrimaryButton(",
+        "AstraForgePrimaryButton(",
         "GlassPanel(",
         "ModpackDetailDialog(",
         "ModIconCache",
@@ -34,10 +34,10 @@ def main() -> int:
         "R.string.hint_search_modpack",
         "R.string.search_modpack_download_error",
         "R.string.generic_install",
-        "R.drawable.ic_aerix_mark",
+        "R.drawable.ic_astraforge_mark",
         "R.drawable.ic_modrinth",
         "R.drawable.ic_curseforge",
-        "R.drawable.aerix_ic_home_filled",
+        "R.drawable.astraforge_ic_home_filled",
     ]:
         assert token in modpack_kt, f"ModpackBrowserScreen.kt missing {token}"
 
@@ -64,17 +64,17 @@ def main() -> int:
     )
 
     # 4. ImportControlScreen.kt
-    import_kt = read(JAVA_ROOT / "aerix/ui/screens/ImportControlScreen.kt")
+    import_kt = read(JAVA_ROOT / "astraforge/ui/screens/ImportControlScreen.kt")
     for token in [
         "fun ImportControlScreen(",
         "class ImportControlUiState",
         "object ImportControlHost",
-        "AerixBackground",
-        "AerixWindowInsets.padding()",
+        "AstraForgeBackground",
+        "AstraForgeWindowInsets.padding()",
         "GlassPanel(",
-        "AerixGhostButton(",
-        "AerixPrimaryButton(",
-        "R.drawable.aerix_ic_sports_esports_outlined",
+        "AstraForgeGhostButton(",
+        "AstraForgePrimaryButton(",
+        "R.drawable.astraforge_ic_sports_esports_outlined",
     ]:
         assert token in import_kt, f"ImportControlScreen.kt missing {token}"
 
@@ -82,7 +82,7 @@ def main() -> int:
     import_act = read(JAVA_ROOT / "ImportControlActivity.java")
     for token in [
         "extends BaseActivity",
-        "AerixPreferences.INSTANCE.init(",
+        "AstraForgePreferences.INSTANCE.init(",
         "ImportControlHost.createView(",
         "public boolean setFullscreen()",
         "protected boolean shouldIgnoreNotch()",
@@ -94,7 +94,7 @@ def main() -> int:
     ]:
         assert token in import_act, f"ImportControlActivity.java missing {token}"
 
-    # 6. AndroidManifest.xml orientation & Aerix theme for ImportControlActivity
+    # 6. AndroidManifest.xml orientation & AstraForge theme for ImportControlActivity
     manifest_tree = ET.parse(ROOT / "app_pojavlauncher/src/main/AndroidManifest.xml")
     ns = {"android": "http://schemas.android.com/apk/res/android"}
     import_nodes = [
@@ -107,13 +107,13 @@ def main() -> int:
     assert act.attrib.get(f"{{{ns['android']}}}screenOrientation") == "sensorLandscape", (
         "ImportControlActivity must use sensorLandscape orientation"
     )
-    assert act.attrib.get(f"{{{ns['android']}}}theme") == "@style/Aerix.Launcher", (
-        "ImportControlActivity must use @style/Aerix.Launcher theme"
+    assert act.attrib.get(f"{{{ns['android']}}}theme") == "@style/AstraForge.Launcher", (
+        "ImportControlActivity must use @style/AstraForge.Launcher theme"
     )
 
-    # 7. Verify all referenced string names exist in strings.xml / aerix_strings.xml
+    # 7. Verify all referenced string names exist in strings.xml / astraforge_strings.xml
     defined_strings = set()
-    for xml_name in ["strings.xml", "aerix_strings.xml"]:
+    for xml_name in ["strings.xml", "astraforge_strings.xml"]:
         tree = ET.parse(RES_ROOT / "values" / xml_name)
         for s in tree.findall(".//string"):
             name = s.attrib.get("name")
@@ -125,7 +125,7 @@ def main() -> int:
         "search_modpack_no_result",
         "search_modpack_download_error",
         "generic_install",
-        "aerix_nav_back_home",
+        "astraforge_nav_back_home",
         "import_control_invalid_file",
         "import_control_invalid_name",
         "import_control_verifying_file",

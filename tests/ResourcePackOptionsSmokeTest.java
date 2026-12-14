@@ -1,4 +1,4 @@
-package net.kdt.pojavlaunch.aerix.resourcepack;
+package net.kdt.pojavlaunch.astraforge.resourcepack;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -41,46 +41,46 @@ public class ResourcePackOptionsSmokeTest {
     public static void main(String[] args) throws Exception {
         // 1. Client pack never overrides user resource packs, even if previously appended at the end.
         check(
-            "[\"vanilla\",\"file/Aerix-Client-Pack.zip\",\"file/UserPvP.zip\"]".equals(
+            "[\"vanilla\",\"file/AstraForge-Client-Pack.zip\",\"file/UserPvP.zip\"]".equals(
                 ResourcePackOptions.mergeClientPack(
                     "[\"vanilla\",\"file/UserPvP.zip\"]",
-                    "file/Aerix-Client-Pack.zip",
+                    "file/AstraForge-Client-Pack.zip",
                     true
                 )
             ),
             "Client pack must sit below existing user packs"
         );
         check(
-            "[\"vanilla\",\"file/Aerix-Client-Pack.zip\",\"file/UserPvP.zip\"]".equals(
+            "[\"vanilla\",\"file/AstraForge-Client-Pack.zip\",\"file/UserPvP.zip\"]".equals(
                 ResourcePackOptions.mergeClientPack(
-                    "[\"vanilla\",\"file/UserPvP.zip\",\"file/Aerix-Client-Pack.zip\"]",
-                    "file/Aerix-Client-Pack.zip",
+                    "[\"vanilla\",\"file/UserPvP.zip\",\"file/AstraForge-Client-Pack.zip\"]",
+                    "file/AstraForge-Client-Pack.zip",
                     true
                 )
             ),
             "Legacy inverted client pack must be reordered below user packs"
         );
         check(
-            "[\"vanilla\",\"fabric\",\"file/Aerix-Client-Pack.zip\",\"file/UserPvP.zip\"]".equals(
+            "[\"vanilla\",\"fabric\",\"file/AstraForge-Client-Pack.zip\",\"file/UserPvP.zip\"]".equals(
                 ResourcePackOptions.mergeClientPack(
                     "[\"vanilla\",\"fabric\",\"file/UserPvP.zip\"]",
-                    "file/Aerix-Client-Pack.zip",
+                    "file/AstraForge-Client-Pack.zip",
                     true
                 )
             ),
             "Client pack belongs after built-in packs and before user file/ packs"
         );
         check(
-            "[\"vanilla\",\"file/Aerix-Client-Pack.zip\"]".equals(
-                ResourcePackOptions.mergeClientPack("[]", "file/Aerix-Client-Pack.zip", true)
+            "[\"vanilla\",\"file/AstraForge-Client-Pack.zip\"]".equals(
+                ResourcePackOptions.mergeClientPack("[]", "file/AstraForge-Client-Pack.zip", true)
             ),
             "Empty [] from default options.txt must retain vanilla"
         );
         check(
             "[\"vanilla\",\"file/UserPvP.zip\"]".equals(
                 ResourcePackOptions.mergeClientPack(
-                    "[\"vanilla\",\"file/Aerix-Client-Pack.zip\",\"file/UserPvP.zip\"]",
-                    "file/Aerix-Client-Pack.zip",
+                    "[\"vanilla\",\"file/AstraForge-Client-Pack.zip\",\"file/UserPvP.zip\"]",
+                    "file/AstraForge-Client-Pack.zip",
                     false
                 )
             ),
@@ -90,13 +90,13 @@ public class ResourcePackOptionsSmokeTest {
         // 2. Enabling/disabling user packs in options.txt preserves existing lines and priority.
         List<String> initial = Arrays.asList(
             "renderDistance:8",
-            "resourcePacks:[\"vanilla\",\"file/Aerix-Client-Pack.zip\"]",
+            "resourcePacks:[\"vanilla\",\"file/AstraForge-Client-Pack.zip\"]",
             "fov:0.0"
         );
         List<String> enabled = ResourcePackOptions.setPackEnabled(initial, "CustomPack.zip", true);
         check(ResourcePackOptions.isPackEnabled(enabled, "CustomPack.zip"), "CustomPack must be active");
         check(
-            "[\"vanilla\",\"file/Aerix-Client-Pack.zip\",\"file/CustomPack.zip\"]".equals(
+            "[\"vanilla\",\"file/AstraForge-Client-Pack.zip\",\"file/CustomPack.zip\"]".equals(
                 ResourcePackOptions.findRawValue(enabled)
             ),
             "Newly enabled pack must sit at top priority"
@@ -121,7 +121,7 @@ public class ResourcePackOptionsSmokeTest {
         check(rejectedMalformed, "Malformed non-empty resourcePacks must be rejected by parseStrict");
 
         // 3. Nested single-root ZIP unwrapping vs valid root ZIP preservation.
-        File dir = Files.createTempDirectory("aerix-rp-archive").toFile();
+        File dir = Files.createTempDirectory("astraforge-rp-archive").toFile();
         try {
             File nested = new File(dir, "nested.zip");
             try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(nested))) {

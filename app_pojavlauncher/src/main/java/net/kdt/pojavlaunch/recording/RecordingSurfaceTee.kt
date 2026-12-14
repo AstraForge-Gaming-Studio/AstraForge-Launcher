@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit
  */
 class RecordingSurfaceTee : SurfaceTexture.OnFrameAvailableListener {
     companion object {
-        private const val TAG = "AerixSurfaceTee"
+        private const val TAG = "AstraForgeSurfaceTee"
         private const val EGL_RECORDABLE_ANDROID = 0x3142
 
         private const val VERTEX_SHADER = """
@@ -288,7 +288,7 @@ class RecordingSurfaceTee : SurfaceTexture.OnFrameAvailableListener {
 
     private fun ensureThread() {
         if (thread != null && thread!!.isAlive && handler != null) return
-        val t = HandlerThread("AerixSurfaceTee", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
+        val t = HandlerThread("AstraForgeSurfaceTee", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
         thread = t
         handler = Handler(t.looper)
     }

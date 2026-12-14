@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural contract for the Aerix Client pack art overhaul (void gear + shine + thunder + light GUIs).
+"""Structural contract for the AstraForge Client pack art overhaul (void gear + shine + thunder + light GUIs).
 
 Pure source-text assertions (nothing Android runs here): pins the void-purple
 diamond/netherite restyle, the thick white top-to-bottom shine loop, the trident's
@@ -13,7 +13,7 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[1]
 GEN = REPO / (
     "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/"
-    "aerix/client/AerixClientPackGenerator.kt"
+    "astraforge/client/AstraForgeClientPackGenerator.kt"
 )
 
 failures = []

@@ -25,7 +25,7 @@ internal class RecordingOutput(private val context: Context, private val instanc
     fun open(): MediaMuxer {
         val directory = RecordingPaths.directory(instanceRoot, true)
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date())
-        val target = File.createTempFile("Aerix-$stamp-", ".partial", directory)
+        val target = File.createTempFile("AstraForge-$stamp-", ".partial", directory)
         temporary = target
         return MediaMuxer(target.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     }
@@ -82,7 +82,7 @@ internal class RecordingOutput(private val context: Context, private val instanc
                 false
             }
         } catch (error: Exception) {
-            Log.w("AerixRecorder", "Failed to move recording to ${destination.name}", error)
+            Log.w("AstraForgeRecorder", "Failed to move recording to ${destination.name}", error)
             runCatching { destination.delete() }
             false
         }
@@ -109,7 +109,7 @@ internal class RecordingOutput(private val context: Context, private val instanc
             }
             false
         } catch (error: Exception) {
-            Log.w("AerixRecorder", "Saved MP4 validation failed", error)
+            Log.w("AstraForgeRecorder", "Saved MP4 validation failed", error)
             false
         } finally { extractor.release() }
     }
@@ -119,7 +119,7 @@ internal class RecordingOutput(private val context: Context, private val instanc
      * Re-file recordings an interrupted session or earlier `.partial` rename bug left behind.
      *
      * A crash, a low-memory kill, swiping the launcher away mid-recording, or a blocked `renameTo`
-     * leaves `Aerix-<stamp>.partial` in the instance's own recordings folder. Convert playable
+     * leaves `AstraForge-<stamp>.partial` in the instance's own recordings folder. Convert playable
      * `.partial` files into `.mp4` and publish them to the gallery, and convert unplayable `.partial`
      * files into `-unfinished.mp4` so no `.partial` file stays behind.
      */
@@ -188,7 +188,7 @@ internal class RecordingOutput(private val context: Context, private val instanc
         if (!source.isFile || source.length() == 0L) { source.delete(); return null }
         val containerPlayable = validVideo(source)
         if (!success && containerPlayable) {
-            Log.w("AerixRecorder", "Muxer reported stop failure, but MP4 container is playable; saving as .mp4")
+            Log.w("AstraForgeRecorder", "Muxer reported stop failure, but MP4 container is playable; saving as .mp4")
         }
         val valid = containerPlayable
         val parent = source.parentFile ?: instanceRoot
@@ -197,9 +197,9 @@ internal class RecordingOutput(private val context: Context, private val instanc
         if (!moveToMp4(source, destination)) return Saved(source.absolutePath, false)
         if (valid) MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), arrayOf("video/mp4"), null)
         // The instance folder is app-private on Android 10 and up, so publishing a copy into
-        // Movies/Aerix is what makes the video openable, shareable and visible in a gallery.
+        // Movies/AstraForge is what makes the video openable, shareable and visible in a gallery.
         val media = if (valid) runCatching { RecordingLibrary.publish(context, destination) }
-            .onFailure { Log.w("AerixRecorder", "Recording could not be published", it) }
+            .onFailure { Log.w("AstraForgeRecorder", "Recording could not be published", it) }
             .getOrNull() else null
         return Saved(destination.absolutePath, valid, media)
     }

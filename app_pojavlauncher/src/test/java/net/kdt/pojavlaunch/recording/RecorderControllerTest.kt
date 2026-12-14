@@ -29,7 +29,7 @@ class RecorderControllerTest {
     @Before fun setup() {
         activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         shadowOf(activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        activity.getSharedPreferences("aerix_recorder", 0).edit().clear().commit()
+        activity.getSharedPreferences("astraforge_recorder", 0).edit().clear().commit()
         RecordingState.update(RecordingState.Phase.IDLE)
         idle()
         controller = RecorderController(activity)

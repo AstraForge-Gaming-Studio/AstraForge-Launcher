@@ -6,6 +6,9 @@ public final class DataMigrationPolicySmokeTest {
                 "net.kdt.pojavlaunch.scoped.gamefolder",
                 "net.kdt.pojavlaunch.scoped.gamefolder.debug",
                 "net.kdt.pojavlaunch.pub.scoped.gamefolder",
+                "com.astraforge.launcher.scoped.gamefolder",
+                "com.astraforge.launcher.scoped.gamefolder.debug",
+                "com.astraforge.launcher.nightly.scoped.gamefolder",
                 "net.al.aerixlauncher.scoped.gamefolder",
                 "net.al.aerixlauncher.scoped.gamefolder.debug",
                 "net.al.aerixlauncher.pub.scoped.gamefolder"

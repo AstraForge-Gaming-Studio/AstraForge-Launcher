@@ -1,5 +1,5 @@
 /*
- * Aerix Launcher - the redesigned in-game screen recorder panel.
+ * AstraForge Launcher - the redesigned in-game screen recorder panel.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -61,7 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import net.kdt.pojavlaunch.aerix.bridge.AerixWindowInsets
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeWindowInsets
 
 private val PanelBg = Color(0xF0111319)
 private val CardBg = Color(0xFF191D26)
@@ -129,7 +129,7 @@ fun RecorderPanel(
                 indication = null,
                 onClick = onDismiss
             )
-            .padding(AerixWindowInsets.padding())
+            .padding(AstraForgeWindowInsets.padding())
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -229,7 +229,7 @@ fun RecorderPanel(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Finished videos are saved to this instance's folder and published to Movies/Aerix.",
+                                text = "Finished videos are saved to this instance's folder and published to Movies/AstraForge.",
                                 color = TextMuted,
                                 fontSize = 12.sp
                             )

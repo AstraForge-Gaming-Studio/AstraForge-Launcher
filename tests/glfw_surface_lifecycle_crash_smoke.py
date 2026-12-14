@@ -18,24 +18,24 @@ sv_provider = (JAVA / "render/SurfaceViewSurfaceProvider.java").read_text(encodi
 tv_provider = (JAVA / "render/TextureViewSurfaceProvider.java").read_text(encoding="utf-8")
 game_activity = (JAVA / "game/GameActivity.java").read_text(encoding="utf-8")
 app_java = (JAVA / "PojavApplication.java").read_text(encoding="utf-8")
-skin_kt = (JAVA / "aerix/components/AerixPlayerSkin.kt").read_text(encoding="utf-8")
+skin_kt = (JAVA / "astraforge/components/AstraForgePlayerSkin.kt").read_text(encoding="utf-8")
 
 # 1. CMake wires glfw_android_guard.c without editing the glfw submodule.
 assert "fps/glfw_android_guard.c" in cmake
 for macro in (
-    "ANativeWindow_fromSurface=aerix_ANativeWindow_fromSurface",
-    "ANativeWindow_acquire=aerix_ANativeWindow_acquire",
-    "ANativeWindow_release=aerix_ANativeWindow_release",
-    "ANativeWindow_setBuffersGeometry=aerix_ANativeWindow_setBuffersGeometry",
-    "ANativeWindow_getWidth=aerix_ANativeWindow_getWidth",
-    "ANativeWindow_getHeight=aerix_ANativeWindow_getHeight",
-    "pthread_cond_wait=aerix_pthread_cond_wait",
-    "updateNativeWindowDimensions=aerixOriginalUpdateNativeWindowDimensions",
-    "_glfwManageEglSurfaceAndroid=aerixOriginalManageEglSurfaceAndroid",
-    "Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated=aerixOriginalNativeSurfaceCreated",
-    "Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceDestroyed=aerixOriginalNativeSurfaceDestroyed",
-    "Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceUpdated=aerixOriginalNativeSurfaceUpdated",
-    "_glfwDisablePrerotationAndroid=aerixOriginalDisablePrerotationAndroid",
+    "ANativeWindow_fromSurface=astraforge_ANativeWindow_fromSurface",
+    "ANativeWindow_acquire=astraforge_ANativeWindow_acquire",
+    "ANativeWindow_release=astraforge_ANativeWindow_release",
+    "ANativeWindow_setBuffersGeometry=astraforge_ANativeWindow_setBuffersGeometry",
+    "ANativeWindow_getWidth=astraforge_ANativeWindow_getWidth",
+    "ANativeWindow_getHeight=astraforge_ANativeWindow_getHeight",
+    "pthread_cond_wait=astraforge_pthread_cond_wait",
+    "updateNativeWindowDimensions=astraforgeOriginalUpdateNativeWindowDimensions",
+    "_glfwManageEglSurfaceAndroid=astraforgeOriginalManageEglSurfaceAndroid",
+    "Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated=astraforgeOriginalNativeSurfaceCreated",
+    "Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceDestroyed=astraforgeOriginalNativeSurfaceDestroyed",
+    "Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceUpdated=astraforgeOriginalNativeSurfaceUpdated",
+    "_glfwDisablePrerotationAndroid=astraforgeOriginalDisablePrerotationAndroid",
 ):
     assert macro in cmake, f"Missing CMake guard macro: {macro}"
 
@@ -55,7 +55,7 @@ assert "surface.isValid()" in sv_provider
 assert "mActiveSurface.release()" in tv_provider
 assert "launcherGLView.isAttachedToWindow()" in game_activity
 
-# 3. :game defers Chromium WebView init until AerixPlayerSkin actually builds a WebView.
+# 3. :game defers Chromium WebView init until AstraForgePlayerSkin actually builds a WebView.
 assert 'procName.endsWith(":game")' in app_java
 assert "ensureWebViewDataDirectory(" in app_java and "ensureWebViewDataDirectory(viewContext)" in skin_kt
 
@@ -125,7 +125,7 @@ if gcc is not None:
             "static struct ANativeWindow* nativeWindow = NULL;\n"
             "static pthread_mutex_t nw_egl_mutex = PTHREAD_MUTEX_INITIALIZER;\n"
             "static pthread_cond_t nw_egl_cond = PTHREAD_COND_INITIALIZER;\n"
-            "void aerix_set_surface_owner(_GLFWwindow* w) { surfaceOwner = w; }\n"
+            "void astraforge_set_surface_owner(_GLFWwindow* w) { surfaceOwner = w; }\n"
             "void updateNativeWindowDimensions(_GLFWwindow* window) {\n"
             "    ANativeWindow_setBuffersGeometry(nativeWindow, 0, 0, window->android.visualId);\n"
             "    window->android.width = ANativeWindow_getWidth(nativeWindow);\n"
@@ -189,7 +189,7 @@ if gcc is not None:
             "#include <stdbool.h>\n"
             "#include <stdlib.h>\n"
             "#include <unistd.h>\n"
-            "extern void aerix_set_surface_owner(_GLFWwindow* w);\n"
+            "extern void astraforge_set_surface_owner(_GLFWwindow* w);\n"
             "extern void updateNativeWindowDimensions(_GLFWwindow* window);\n"
             "extern int _glfwDisablePrerotationAndroid(struct ANativeWindow* nw);\n"
             "extern JNIEXPORT void JNICALL Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated(JNIEnv*, jclass, jobject);\n"
@@ -247,7 +247,7 @@ if gcc is not None:
             "}\n"
             "int main(void) {\n"
             "    assert(_glfwDisablePrerotationAndroid(NULL) == -1);\n"
-            "    aerix_set_surface_owner(&g_win);\n"
+            "    astraforge_set_surface_owner(&g_win);\n"
             "    Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated((JNIEnv*)0x10, NULL, NULL);\n"
             "    Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated((JNIEnv*)0x10, NULL, DEAD_SURFACE);\n"
             "    Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceDestroyed((JNIEnv*)0x10, NULL);\n"
@@ -273,19 +273,19 @@ if gcc is not None:
         subprocess.run(
             [
                 gcc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread",
-                "-DANativeWindow_fromSurface=aerix_ANativeWindow_fromSurface",
-                "-DANativeWindow_acquire=aerix_ANativeWindow_acquire",
-                "-DANativeWindow_release=aerix_ANativeWindow_release",
-                "-DANativeWindow_setBuffersGeometry=aerix_ANativeWindow_setBuffersGeometry",
-                "-DANativeWindow_getWidth=aerix_ANativeWindow_getWidth",
-                "-DANativeWindow_getHeight=aerix_ANativeWindow_getHeight",
-                "-Dpthread_cond_wait=aerix_pthread_cond_wait",
-                "-DupdateNativeWindowDimensions=aerixOriginalUpdateNativeWindowDimensions",
-                "-D_glfwManageEglSurfaceAndroid=aerixOriginalManageEglSurfaceAndroid",
-                "-DJava_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated=aerixOriginalNativeSurfaceCreated",
-                "-DJava_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceDestroyed=aerixOriginalNativeSurfaceDestroyed",
-                "-DJava_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceUpdated=aerixOriginalNativeSurfaceUpdated",
-                "-D_glfwDisablePrerotationAndroid=aerixOriginalDisablePrerotationAndroid",
+                "-DANativeWindow_fromSurface=astraforge_ANativeWindow_fromSurface",
+                "-DANativeWindow_acquire=astraforge_ANativeWindow_acquire",
+                "-DANativeWindow_release=astraforge_ANativeWindow_release",
+                "-DANativeWindow_setBuffersGeometry=astraforge_ANativeWindow_setBuffersGeometry",
+                "-DANativeWindow_getWidth=astraforge_ANativeWindow_getWidth",
+                "-DANativeWindow_getHeight=astraforge_ANativeWindow_getHeight",
+                "-Dpthread_cond_wait=astraforge_pthread_cond_wait",
+                "-DupdateNativeWindowDimensions=astraforgeOriginalUpdateNativeWindowDimensions",
+                "-D_glfwManageEglSurfaceAndroid=astraforgeOriginalManageEglSurfaceAndroid",
+                "-DJava_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated=astraforgeOriginalNativeSurfaceCreated",
+                "-DJava_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceDestroyed=astraforgeOriginalNativeSurfaceDestroyed",
+                "-DJava_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceUpdated=astraforgeOriginalNativeSurfaceUpdated",
+                "-D_glfwDisablePrerotationAndroid=astraforgeOriginalDisablePrerotationAndroid",
                 f"-I{inc}", "-c", str(mock_android_window), "-o", str(obj_mock),
             ],
             check=True,

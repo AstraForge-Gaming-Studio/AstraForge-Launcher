@@ -21,17 +21,17 @@ static def getDateSeconds() {
 }
 
 // One version source: the APK, About page and updater all read this same value.
-def aerixVersion = new Properties()
-rootProject.file('version.properties').withInputStream { aerixVersion.load(it) }
-def AERIX_VERSION_NAME = aerixVersion.getProperty('versionName')
-if (!(AERIX_VERSION_NAME ==~ /\d+\.\d+\.\d+/)) throw new GradleException('versionName must be major.minor.patch')
-def versionParts = AERIX_VERSION_NAME.split('\\.').collect { it.toInteger() }
+def astraforgeVersion = new Properties()
+rootProject.file('version.properties').withInputStream { astraforgeVersion.load(it) }
+def ASTRAFORGE_VERSION_NAME = astraforgeVersion.getProperty('versionName')
+if (!(ASTRAFORGE_VERSION_NAME ==~ /\d+\.\d+\.\d+/)) throw new GradleException('versionName must be major.minor.patch')
+def versionParts = ASTRAFORGE_VERSION_NAME.split('\\.').collect { it.toInteger() }
 if (versionParts[1] >= 100 || versionParts[2] >= 100) throw new GradleException('Minor/patch must be below 100')
-def AERIX_VERSION_CODE = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
+def ASTRAFORGE_VERSION_CODE = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 // Debug testing APKs advance monotonically on every build so installing a new debug APK over an
-// existing net.al.aerixlauncher.debug install never fails with
+// existing com.astraforge.launcher.debug install never fails with
 // INSTALL_FAILED_VERSION_DOWNGRADE ("App not installed as package appears to be invalid").
-def AERIX_DEBUG_VERSION_CODE = ((long) (System.currentTimeMillis() / 1000L) - 1700000000L).toInteger()
+def ASTRAFORGE_DEBUG_VERSION_CODE = ((long) (System.currentTimeMillis() / 1000L) - 1700000000L).toInteger()
 
 def getVersionName = {
     def currentBranch = grgit.branch.current()
@@ -90,43 +90,43 @@ android {
             keyPassword "android"
         }
         // Inherited from upstream, whose keystores are no longer kept in this repository. Left
-        // configurable for a builder who holds the upstream key; nothing in Aerix CI references it.
+        // configurable for a builder who holds the upstream key; nothing in AstraForge CI references it.
         customRelease {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // POJAV_KEYSTORE_PASSWORD these builds simply go unsigned. Only aerixRelease below is a key
+            // POJAV_KEYSTORE_PASSWORD these builds simply go unsigned. Only astraforgeRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_release.jks")
             storePassword System.getenv("POJAV_KEYSTORE_PASSWORD")
             keyAlias "android_github_release"
             keyPassword System.getenv("POJAV_KEYSTORE_PASSWORD")
         }
-        // The key the published Aerix builds are signed with. It is NOT in this repository, and it
+        // The key the published AstraForge builds are signed with. It is NOT in this repository, and it
         // must never be: a release key that travels with the project is a release key anyone can
         // use, and whoever holds it can push an update that every installed copy accepts as ours -
         // same package, same signature, any code inside. The line that used to fall back to a
         // password written down in this file is what let a public key sign public releases.
         //
-        // Release CI decodes AERIX_KEYSTORE_P12 into RUNNER_TEMP and exports AERIX_KEYSTORE_FILE and
-        // AERIX_KEYSTORE_PASSWORD (see .github/workflows/release.yml). A local release build without
+        // Release CI decodes ASTRAFORGE_KEYSTORE_P12 into RUNNER_TEMP and exports ASTRAFORGE_KEYSTORE_FILE and
+        // ASTRAFORGE_KEYSTORE_PASSWORD (see .github/workflows/release.yml). A local release build without
         // them goes unsigned instead: assembleRelease still compiles, and that APK is for looking at,
         // never for publishing. The release workflow refuses to publish an unsigned APK, and refuses
         // one signed by the retired key, so forgetting the secret is loud rather than implicit.
-        aerixRelease {
-            def keyFile = System.getenv("AERIX_KEYSTORE_FILE")
-            def keyPass = System.getenv("AERIX_KEYSTORE_PASSWORD")
+        astraforgeRelease {
+            def keyFile = System.getenv("ASTRAFORGE_KEYSTORE_FILE")
+            def keyPass = System.getenv("ASTRAFORGE_KEYSTORE_PASSWORD")
             if (keyFile != null && keyPass != null && new File(keyFile).isFile()) {
                 storeFile new File(keyFile)
                 storeType "PKCS12"
                 storePassword keyPass
-                keyAlias System.getenv("AERIX_KEYSTORE_ALIAS") ?: "aerix"
+                keyAlias System.getenv("ASTRAFORGE_KEYSTORE_ALIAS") ?: "aerix"
                 keyPassword keyPass
             } else {
-                logger.warn("aerixRelease: no AERIX_KEYSTORE_FILE - the release APK will be UNSIGNED")
+                logger.warn("astraforgeRelease: no ASTRAFORGE_KEYSTORE_FILE - the release APK will be UNSIGNED")
             }
         }
         googlePlayBuild {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // POJAV_GPLAY_KEYSTORE_PASSWORD these builds simply go unsigned. Only aerixRelease below is a key
+            // POJAV_GPLAY_KEYSTORE_PASSWORD these builds simply go unsigned. Only astraforgeRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_gplay.jks")
             storePassword System.getenv("POJAV_GPLAY_KEYSTORE_PASSWORD")
@@ -135,7 +135,7 @@ android {
         }
         upload {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // UPLOAD_KEYSTORE_PASSWORD these builds simply go unsigned. Only aerixRelease below is a key
+            // UPLOAD_KEYSTORE_PASSWORD these builds simply go unsigned. Only astraforgeRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_upload.jks")
             storePassword System.getenv("UPLOAD_KEYSTORE_PASSWORD")
@@ -144,7 +144,7 @@ android {
         }
         publicBuild {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // POJAVPUB_KEYSTORE_PASSWORD these builds simply go unsigned. Only aerixRelease below is a key
+            // POJAVPUB_KEYSTORE_PASSWORD these builds simply go unsigned. Only astraforgeRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_pub.jks")
             storePassword System.getenv("POJAVPUB_KEYSTORE_PASSWORD")
@@ -164,11 +164,11 @@ android {
     }
 
     defaultConfig {
-        applicationId "net.al.aerixlauncher"
+        applicationId "com.astraforge.launcher"
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode AERIX_VERSION_CODE
-        versionName AERIX_VERSION_NAME
+        versionCode ASTRAFORGE_VERSION_CODE
+        versionName ASTRAFORGE_VERSION_NAME
         multiDexEnabled false //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
     }
@@ -224,22 +224,22 @@ android {
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.customDebug
-            resValue "string", "app_name", "Aerix Launcher (Debug)"
-            resValue "string", "app_short_name", "Aerix Launcher (Debug)"
-            resValue "string", "aerix_app_label", "Aerix Launcher (Debug)"
-            resValue 'string', 'application_package', 'net.al.aerixlauncher.debug'
-            resValue 'string', 'storageProviderAuthorities', 'net.al.aerixlauncher.scoped.gamefolder.debug'
+            resValue "string", "app_name", "AstraForge Launcher (Debug)"
+            resValue "string", "app_short_name", "AstraForge Launcher (Debug)"
+            resValue "string", "astraforge_app_label", "AstraForge Launcher (Debug)"
+            resValue 'string', 'application_package', 'com.astraforge.launcher.debug'
+            resValue 'string', 'storageProviderAuthorities', 'com.astraforge.launcher.scoped.gamefolder.debug'
         }
-        // Aerix Nightly is the testing channel. It keeps the debug applicationId, signing key and
+        // AstraForge Nightly is the testing channel. It keeps the debug applicationId, signing key and
         // versionCode, so it installs over an existing debug build and behaves exactly like it.
         // Only the launcher label changes.
         nightly {
             initWith debug
             signingConfig signingConfigs.customDebug
             matchingFallbacks += List.of("debug")
-            resValue "string", "app_name", "Aerix Nightly"
-            resValue "string", "app_short_name", "Aerix Nightly"
-            resValue "string", "aerix_app_label", "Aerix Nightly"
+            resValue "string", "app_name", "AstraForge Nightly"
+            resValue "string", "app_short_name", "AstraForge Nightly"
+            resValue "string", "astraforge_app_label", "AstraForge Nightly"
         }
         proguard {
             initWith debug
@@ -256,12 +256,12 @@ android {
             // Don't set to true or java.awt will be a.a or something similar.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.aerixRelease
-            resValue "string", "app_name", "Aerix Launcher"
-            resValue "string", "app_short_name", "Aerix Launcher"
-            resValue "string", "aerix_app_label", "Aerix Launcher"
-            resValue 'string', 'application_package', 'net.al.aerixlauncher'
-            resValue 'string', 'storageProviderAuthorities', 'net.al.aerixlauncher.scoped.gamefolder'
+            signingConfig signingConfigs.astraforgeRelease
+            resValue "string", "app_name", "AstraForge Launcher"
+            resValue "string", "app_short_name", "AstraForge Launcher"
+            resValue "string", "astraforge_app_label", "AstraForge Launcher"
+            resValue 'string', 'application_package', 'com.astraforge.launcher'
+            resValue 'string', 'storageProviderAuthorities', 'com.astraforge.launcher.scoped.gamefolder'
         }
         gplay {
             initWith release
@@ -271,12 +271,12 @@ android {
         pubRelease {
             initWith release
             signingConfig signingConfigs.customDebug // WIP, changeme
-            applicationIdSuffix '.pub'
-            resValue "string", "app_name", "Aerix Launcher (Nightly)"
-            resValue "string", "app_short_name", "Aerix Launcher (Nightly)"
-            resValue "string", "aerix_app_label", "Aerix Launcher (Nightly)"
-            resValue 'string', 'application_package', 'net.al.aerixlauncher.pub'
-            resValue 'string', 'storageProviderAuthorities', 'net.al.aerixlauncher.pub.scoped.gamefolder'
+            applicationIdSuffix '.nightly'
+            resValue "string", "app_name", "AstraForge Launcher (Nightly)"
+            resValue "string", "app_short_name", "AstraForge Launcher (Nightly)"
+            resValue "string", "astraforge_app_label", "AstraForge Launcher (Nightly)"
+            resValue 'string', 'application_package', 'com.astraforge.launcher.nightly'
+            resValue 'string', 'storageProviderAuthorities', 'com.astraforge.launcher.nightly.scoped.gamefolder'
             matchingFallbacks += List.of("release")
         }
     }
@@ -321,14 +321,14 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(AERIX_DEBUG_VERSION_CODE)
+            output.versionCode.set(ASTRAFORGE_DEBUG_VERSION_CODE)
         }
     }
     // Nightly shares the debug applicationId, so it needs the same monotonically increasing
     // versionCode. Otherwise installing it over a debug build would be a downgrade.
     onVariants(selector().withBuildType("nightly")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(AERIX_DEBUG_VERSION_CODE)
+            output.versionCode.set(ASTRAFORGE_DEBUG_VERSION_CODE)
         }
     }
 }
@@ -454,9 +454,9 @@ afterEvaluate {
 
         registrar.projectJarDependency project(":forge_installer"), "components/forge_installer"
         // The Client's in-game half (capes, live options, ZOOM, Server Boost) ships as an asset and is
-        // copied into every managed instance by AerixClientModBridge before the game starts.
-        registrar.projectJarDependency project(":aerix_client_mod"), "components/aerix_client_mod"
-        registrar.projectJarDependency project(":aerix_flashback_compat"), "components/aerix_flashback_compat"
+        // copied into every managed instance by AstraForgeClientModBridge before the game starts.
+        registrar.projectJarDependency project(":astraforge_client_mod"), "components/astraforge_client_mod"
+        registrar.projectJarDependency project(":astraforge_flashback_compat"), "components/astraforge_flashback_compat"
 		if (variant.getName().toLowerCase().contains("full")) {
             registrar.jreRuntimeDependency 8, "components/jre"
         }

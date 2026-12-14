@@ -5,14 +5,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch"
 
-presence = (SRC / "aerix/discord/AerixDiscordPresence.kt").read_text()
-monitor = (SRC / "aerix/discord/GameDiscordPresenceMonitor.kt").read_text()
-receiver = (SRC / "aerix/social/SocialNotificationReceiver.kt").read_text()
+presence = (SRC / "astraforge/discord/AstraForgeDiscordPresence.kt").read_text()
+monitor = (SRC / "astraforge/discord/GameDiscordPresenceMonitor.kt").read_text()
+receiver = (SRC / "astraforge/social/SocialNotificationReceiver.kt").read_text()
 game = (SRC / "game/GameActivity.java").read_text()
 manifest = (ROOT / "app_pojavlauncher/src/main/AndroidManifest.xml").read_text()
-card = (SRC / "aerix/discord/AerixDiscordPresenceCard.kt").read_text()
+card = (SRC / "astraforge/discord/AstraForgeDiscordPresenceCard.kt").read_text()
 
-# 1. Server logo, modpack logo, and activity formatting exist in AerixDiscordPresence.
+# 1. Server logo, modpack logo, and activity formatting exist in AstraForgeDiscordPresence.
 assert "ACTION_DISCORD_GAME_UPDATE" in presence
 assert "formatInGamePresence(" in presence
 assert "validServerIcon" in presence and "validPackIcon" in presence
@@ -30,8 +30,8 @@ assert "RecordingState.isActive()" in monitor
 assert "ACTION_DISCORD_GAME_UPDATE" in receiver
 assert "handleGameBroadcast(" in receiver
 assert "ACTION_DISCORD_GAME_UPDATE" in manifest
-assert "AerixDiscordPresence.onGameStarted(\n                    this,\n                    instance," in game
-assert "AerixDiscordPresence.onGameDestroyed(this)" in game
+assert "AstraForgeDiscordPresence.onGameStarted(\n                    this,\n                    instance," in game
+assert "AstraForgeDiscordPresence.onGameDestroyed(this)" in game
 assert "Server & modpack art" in card
 
 print("Detailed Discord Rich Presence smoke checks passed")

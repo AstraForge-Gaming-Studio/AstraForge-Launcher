@@ -5,9 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch"
 
-presence = (SRC / "aerix/discord/AerixDiscordPresence.kt").read_text()
-receiver = (SRC / "aerix/social/SocialNotificationReceiver.kt").read_text()
-card = (SRC / "aerix/discord/AerixDiscordPresenceCard.kt").read_text()
+presence = (SRC / "astraforge/discord/AstraForgeDiscordPresence.kt").read_text()
+receiver = (SRC / "astraforge/social/SocialNotificationReceiver.kt").read_text()
+card = (SRC / "astraforge/discord/AstraForgeDiscordPresenceCard.kt").read_text()
 
 
 def block_of(source: str, signature: str) -> str:
@@ -57,7 +57,7 @@ on_swiped = block_of(presence, "fun onAppSwipedFromRecents(")
 assert "cancelGraceClear()" in on_swiped
 
 # 5. SocialNotificationReceiver must not hold goAsync() across a multi-minute delay.
-sched_branch = block_of(receiver, "AerixDiscordPresence.ACTION_DISCORD_SCHEDULE_CLEAR ->")
+sched_branch = block_of(receiver, "AstraForgeDiscordPresence.ACTION_DISCORD_SCHEDULE_CLEAR ->")
 assert "EXTRA_DELAY_MS" in sched_branch
 assert "if (delayMs > 0L)" in sched_branch
 assert sched_branch.index("if (delayMs > 0L)") < sched_branch.index("val pending = goAsync()")

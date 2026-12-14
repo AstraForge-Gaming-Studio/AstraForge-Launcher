@@ -31,7 +31,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import net.kdt.pojavlaunch.PojavApplication
 import net.kdt.pojavlaunch.Tools
-import net.kdt.pojavlaunch.aerix.theme.AerixLauncherTheme
+import net.kdt.pojavlaunch.astraforge.theme.AstraForgeLauncherTheme
 import net.kdt.pojavlaunch.game.GameActivity
 import java.io.File
 
@@ -43,7 +43,7 @@ class RecorderController @JvmOverloads constructor(
     private val activity: Activity,
     private val instanceDir: File? = null
 ) {
-    private val prefs = activity.getSharedPreferences("aerix_recorder", 0)
+    private val prefs = activity.getSharedPreferences("astraforge_recorder", 0)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private data class PendingStart(
@@ -292,7 +292,7 @@ class RecorderController @JvmOverloads constructor(
         val compose = ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
-                AerixLauncherTheme {
+                AstraForgeLauncherTheme {
                     RecorderPanel(
                         configs = configs,
                         initialQuality = savedQuality,

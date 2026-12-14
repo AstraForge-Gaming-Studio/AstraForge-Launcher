@@ -37,10 +37,10 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
     if(strstr(filename, "libGLMojo.so") == filename) {
         printf("LWJGL linkerhook: replacing OpenGL with renderspec driver\n");
         void* handle = mojoexec_acq_egl_handle();
-        if(handle != NULL && aerix_ltw_guard_is_active()) {
-            aerix_ltw_guard_set_driver(
+        if(handle != NULL && astraforge_ltw_guard_is_active()) {
+            astraforge_ltw_guard_set_driver(
                     handle,
-                    (aerix_egl_get_proc_fn) dlsym(handle, "eglGetProcAddress"));
+                    (astraforge_egl_get_proc_fn) dlsym(handle, "eglGetProcAddress"));
         }
         return (jlong) (uintptr_t) handle;
     }
@@ -65,8 +65,8 @@ static jlong ndlsym_bugfix(__attribute__((unused)) JNIEnv *env,
     if(handle == NULL || name == NULL) return 0;
 
     void* sym = dlsym(handle, name);
-    if(sym != NULL && aerix_ltw_guard_is_active() && handle == aerix_ltw_guard_get_driver_handle()) {
-        sym = aerix_ltw_wrap_proc(name, sym);
+    if(sym != NULL && astraforge_ltw_guard_is_active() && handle == astraforge_ltw_guard_get_driver_handle()) {
+        sym = astraforge_ltw_wrap_proc(name, sym);
     }
     return (jlong) (uintptr_t) sym;
 }

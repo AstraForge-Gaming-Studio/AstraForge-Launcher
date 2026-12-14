@@ -12,8 +12,8 @@ routes, and the functional offline test exercises the 26.x shapes.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-server = (ROOT / 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/aerix/bridge/AerixSkinServer.kt').read_text(encoding='utf-8')
-offline = (ROOT / 'tests/AerixSkinServerOfflineTest.kt').read_text(encoding='utf-8')
+server = (ROOT / 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/astraforge/bridge/AstraForgeSkinServer.kt').read_text(encoding='utf-8')
+offline = (ROOT / 'tests/AstraForgeSkinServerOfflineTest.kt').read_text(encoding='utf-8')
 
 # 1. The passthrough form is unwrapped before routing, with the injector's host table.
 assert 'private fun unwrapPassthrough(path: String): String' in server, \

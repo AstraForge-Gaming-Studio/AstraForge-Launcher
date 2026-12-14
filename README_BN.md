@@ -4,13 +4,13 @@
 
 <a href="./README_RU.md">Readme на русском</a>
 
-<img src="assets/aerix-launcher-logo.png" align="left" width="130" alt="Aerix Launcher logo">
+<img src="assets/astraforge-launcher-logo.png" align="left" width="130" alt="AstraForge Launcher logo">
 
 [![Android CI](https://github.com/TeamPojavLauncher/PojavLauncher/workflows/Android%20CI/badge.svg)](https://github.com/TeamPojavLauncher/PojavLauncher/actions)
 [![Github commit activity](https://img.shields.io/github/commit-activity/m/TeamPojavLauncher/PojavLauncher.svg?style=flat)](https://github.com/TeamPojavLauncher/PojavLauncher/graphs/commit-activity)
 [![Crowdin](https://badges.crowdin.net/pojavlauncher/localized.svg)](https://crowdin.com/project/pojavlauncher)
 [![Discord](https://img.shields.io/discord/1355213558631366897?color=5865F2&logo=discord&logoColor=white&label=&style=flat)](https://discord.gg/2HYpzs4gZT)
-[![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue)](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
+[![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue)](https://github.com/PojavLauncherTeam/PojavLauncher/blob/main/LICENSE)
 [![Twitter Follow](https://img.shields.io/twitter/follow/PLaunchTeam.svg?style=social)](https://x.com/PLaunchTeam)
 
 *[Boardwalk](https://github.com/zhuowei/Boardwalk)-এর ধ্বংসাবশেষ থেকে PojavLauncher-এর উদ্ভব!*
@@ -51,7 +51,7 @@ PojavLauncher পাঁচটি উপায়ে পেতে পারেন
 
 1. **রিলিজেস:** আমাদের [স্থিতিশীল রিলিজেস](https://github.com/TeamPojavLauncher/PojavLauncher/releases) থেকে সর্বশেষ release.apk ডাউনলোড করুন।
 2. **Google Play (বর্জিত):** এই ব্যাজে ক্লিক করে Google Play থেকে পান: [![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=net.kdt.pojavlaunch)
-3. **Nightly.link:** [nightly.link](https://nightly.link/TeamPojavLauncher/PojavLauncher/workflows/android/v3_openjdk?preview) থেকে সর্বশেষ প্রি-বিল্ট অ্যাপ পান।
+3. **Nightly.link:** [nightly.link](https://nightly.link/TeamPojavLauncher/PojavLauncher/workflows/android/main?preview) থেকে সর্বশেষ প্রি-বিল্ট অ্যাপ পান।
 4. **স্বয়ংক্রিয় বিল্ডস:** [স্বয়ংক্রিয় বিল্ডস](https://github.com/TeamPojavLauncher/PojavLauncher/actions) থেকে সর্বশেষ debug.apk ডাউনলোড করুন।
 5. **সোর্স থেকে বিল্ড করুন:** নীচের [বিল্ড নির্দেশিকা](#বিল্ড-করা) অনুসরণ করুন।
 
@@ -141,14 +141,14 @@ PojavLauncher বিল্ড করার সবচেয়ে সহজ উ�
 
 ## লাইসেন্স
 
-PojavLauncher [GNU LGPLv3](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE) লাইসেন্সের অধীনে লাইসেন্সকৃত।
+PojavLauncher [GNU LGPLv3](https://github.com/PojavLauncherTeam/PojavLauncher/blob/main/LICENSE) লাইসেন্সের অধীনে লাইসেন্সকৃত।
 
 ## ক্রেডিট এবং নির্ভরতা
 
 - [Boardwalk](https://github.com/zhuowei/Boardwalk) (JVM Launcher): Unknown License / [Apache License 2.0](https://github.com/zhuowei/Boardwalk/blob/master/LICENSE) অথবা [GNU GPLv2](https://github.com/zhuowei/Boardwalk/blob/master/LICENSE)
-- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
-- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher): [GNU LGPLv3 License](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE)
-- [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android): [GNU LGPLv3 License](https://github.com/AngelAuraMC/Amethyst-Android/blob/v3_openjdk/LICENSE)
+- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/main/LICENSE)
+- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher): [GNU LGPLv3 License](https://github.com/MojoLauncher/MojoLauncher/blob/main/LICENSE)
+- [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android): [GNU LGPLv3 License](https://github.com/AngelAuraMC/Amethyst-Android/blob/main/LICENSE)
 - Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt)
 - [OpenJDK](https://github.com/PojavLauncherTeam/openjdk-multiarch-jdk8u): [GNU GPLv2 License](https://openjdk.java.net/legal/gplv2+ce.html)
 - [GL4ES](https://github.com/PojavLauncherTeam/gl4es): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE)

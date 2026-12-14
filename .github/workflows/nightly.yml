@@ -1,7 +1,7 @@
 name: Nightly CI (legacy)
 
-# Superseded: Aerix Nightly, the only testing channel, is built and published by
-# aerix-debug.yml. This legacy workflow builds a different app
+# Superseded: AstraForge Nightly, the only testing channel, is built and published by
+# astraforge-debug.yml. This legacy workflow builds a different app
 # (net.kdt.pojavlaunch.pub) and its build/publish steps only run for the upstream
 # repository owner. Like Release CI, it needs the owner's confirmation.
 
@@ -64,7 +64,7 @@ jobs:
       - name: Signing note
         # Nightly deliberately keeps the public AOSP debug key (app_pojavlauncher/debug.keystore, still
         # tracked, because it is a known-public key and not a secret): a testing channel that can never
-        # overwrite a release install. The retired Aerix release key is gone from the tree; the upstream Pojav
+        # overwrite a release install. The retired AstraForge release key is gone from the tree; the upstream Pojav
         # keystores stay, because each one needs a secret nobody has published.
         run: echo "nightly signs with debug.keystore (public AOSP debug key, by design)"
       - name: Create out directory
@@ -77,7 +77,7 @@ jobs:
           echo "date=$(date -u '+%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
 
       - name: Build Nightly Release .apk
-        if: github.repository_owner == 'TeamPojavLauncher' && github.ref_name == 'v3_openjdk'
+        if: github.repository_owner == 'TeamPojavLauncher' && github.ref_name == 'main'
         run: |
           # Build the launcher
           gradle :app_pojavlauncher:assembleFullPubRelease
@@ -91,7 +91,7 @@ jobs:
           retention-days: 30  # Keep for 30 days instead
 
       - name: Release Nightly APK
-        if: github.repository_owner == 'TeamPojavLauncher' && github.ref_name == 'v3_openjdk'
+        if: github.repository_owner == 'TeamPojavLauncher' && github.ref_name == 'main'
         uses: softprops/action-gh-release@v3
         with:
           name: "Nightly Release #${{ github.run_number }}"

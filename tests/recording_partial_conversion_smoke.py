@@ -7,8 +7,8 @@ JAVA = ROOT / "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch"
 
 output = (JAVA / "recording/RecordingOutput.kt").read_text()
 service = (JAVA / "recording/ScreenRecordingService.kt").read_text()
-main_fragment = (JAVA / "aerix/ui/AerixMainFragment.kt").read_text()
-file_bridge = (JAVA / "aerix/bridge/PojavFileBridge.kt").read_text()
+main_fragment = (JAVA / "astraforge/ui/AstraForgeMainFragment.kt").read_text()
+file_bridge = (JAVA / "astraforge/bridge/PojavFileBridge.kt").read_text()
 
 # 1. RecordingOutput.finish() must never pre-create an empty destination file before renameTo()
 #    (on FUSE/OEM mounts, renameTo fails if destination already exists, leaving .partial behind).

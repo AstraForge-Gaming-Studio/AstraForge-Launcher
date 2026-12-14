@@ -3,13 +3,13 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JAVA = ROOT / 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/aerix'
+JAVA = ROOT / 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/astraforge'
 
-pack_gen = (JAVA / 'client/AerixClientPackGenerator.kt').read_text(encoding='utf-8')
-assert 'File(configDir, ".aerix_pack_stamp")' in pack_gen, \
-    '.aerix_pack_stamp must live under config/, never inside resourcepacks/'
+pack_gen = (JAVA / 'client/AstraForgeClientPackGenerator.kt').read_text(encoding='utf-8')
+assert 'File(configDir, ".astraforge_pack_stamp")' in pack_gen, \
+    '.astraforge_pack_stamp must live under config/, never inside resourcepacks/'
 assert 'legacyStampFile.delete()' in pack_gen, \
-    'stale resourcepacks/.aerix_pack_stamp must be cleaned up'
+    'stale resourcepacks/.astraforge_pack_stamp must be cleaned up'
 assert 'ResourcePackOptions.mergeClientPack(' in pack_gen, \
     'client pack must be merged below user resource packs via ResourcePackOptions'
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AstraForge glass palette, ported from mirai-launcher- ui/theme/AstraForgeSurface.kt -->
+<resources>
+    <color name="astraforge_canvas">#FF07131D</color>
+    <color name="astraforge_panel">#9D172B3A</color>
+    <color name="astraforge_panel_raised">#B0223B4E</color>
+    <color name="astraforge_panel_solid">#FF0F2130</color>
+    <color name="astraforge_panel_raised_solid">#FF1B3243</color>
+    <color name="astraforge_border">#78E6FAFF</color>
+    <color name="astraforge_border_soft">#48E6FAFF</color>
+    <color name="astraforge_accent">#FFB96BFF</color>
+    <color name="astraforge_action">#FF812DFF</color>
+    <color name="astraforge_on_accent">#FFFFFFFF</color>
+    <color name="astraforge_glass_blue">#FFCB9BFF</color>
+    <color name="astraforge_glass_violet">#FF9D4DFF</color>
+    <color name="astraforge_text_primary">#FFF1F6FA</color>
+    <color name="astraforge_text_secondary">#FFA8B9C5</color>
+    <color name="astraforge_text_muted">#FF7D909D</color>
+    <color name="astraforge_success">#FF73E5B0</color>
+    <color name="astraforge_warning">#FFFFC777</color>
+    <color name="astraforge_danger">#FFFF7189</color>
+</resources>

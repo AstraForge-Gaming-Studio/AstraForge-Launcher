@@ -17,17 +17,17 @@ def read(path):
     return path.read_text(encoding='utf-8')
 
 
-tuner = read(JAVA / 'aerix/perf/AerixPerfTuner.kt')
+tuner = read(JAVA / 'astraforge/perf/AstraForgePerfTuner.kt')
 gc = read(JAVA / 'utils/jre/JvmGcTuning.java')
 runner = read(JAVA / 'utils/jre/GameRunner.java')
 activity = read(JAVA / 'game/GameActivity.java')
-installer = read(JAVA / 'aerix/client/AerixClientInstaller.kt')
-queue = read(JAVA / 'aerix/bridge/AerixInstallQueue.kt')
-screen = read(JAVA / 'aerix/ui/screens/PerformanceScreen.kt')
-settings = read(JAVA / 'aerix/ui/screens/SettingsScreen.kt')
-nav = read(JAVA / 'aerix/ui/AerixNav.kt')
-booster = read(JAVA / 'aerix/ui/game/GameBoosterScreen.kt')
-perf_settings = read(JAVA / 'aerix/client/ClientPerformanceSettings.kt')
+installer = read(JAVA / 'astraforge/client/AstraForgeClientInstaller.kt')
+queue = read(JAVA / 'astraforge/bridge/AstraForgeInstallQueue.kt')
+screen = read(JAVA / 'astraforge/ui/screens/PerformanceScreen.kt')
+settings = read(JAVA / 'astraforge/ui/screens/SettingsScreen.kt')
+nav = read(JAVA / 'astraforge/ui/AstraForgeNav.kt')
+booster = read(JAVA / 'astraforge/ui/game/GameBoosterScreen.kt')
+perf_settings = read(JAVA / 'astraforge/client/ClientPerformanceSettings.kt')
 
 # ── 1. The tuner: three profiles, device tier, and real mechanisms ────────────────────────────
 for profile in ('BATTERY', 'PERFORMANCE', 'TURBO'):
@@ -68,12 +68,12 @@ assert 'MaxGCPauseMillis=30' in gc and 'MaxGCPauseMillis=200' in gc
 assert 'hasExplicitGcArg' in gc, 'user-specified GC flags must always win'
 
 # ── 3. The launch path arms everything ────────────────────────────────────────────────────────
-assert 'AerixPerfTuner.applyAtLaunch(activity, instance.getGameDirectory())' in runner
-assert 'AerixPerfTuner.rememberContext' in runner
+assert 'AstraForgePerfTuner.applyAtLaunch(activity, instance.getGameDirectory())' in runner
+assert 'AstraForgePerfTuner.rememberContext' in runner
 
 # ── 4. While playing: game-active flag + dynamic resolution ───────────────────────────────────
-assert activity.count('AerixPerfTuner.setGameActive(true)') == 1
-assert activity.count('AerixPerfTuner.setGameActive(false)') == 1
+assert activity.count('AstraForgePerfTuner.setGameActive(true)') == 1
+assert activity.count('AstraForgePerfTuner.setGameActive(false)') == 1
 assert 'startAdaptiveResolution' in activity and 'stopAdaptiveResolution' in activity
 assert 'launcherGLView.refreshSize()' in activity, \
     'a resolution step must re-layout the game surface live'
@@ -89,7 +89,7 @@ assert 'ensurePerfPack(modsDir, mcVer)' in installer, 'the repair pass must tend
 assert 'modPackEnabled' in installer
 
 # ── 6. The install queue stands aside while the game is on screen ─────────────────────────────
-assert 'AerixPerfTuner.backgroundPaused()' in queue
+assert 'AstraForgePerfTuner.backgroundPaused()' in queue
 assert 'kotlinx.coroutines.delay' in queue
 
 # ── 7. The Performance tab is reachable and writes through the tuner ──────────────────────────
@@ -102,14 +102,14 @@ for phrase in ('Performance profile', 'Android game mode', 'Big-core scheduling'
                'JVM garbage collection tier', 'Thermal guard', 'Shader-cache warmup',
                'Pause installs while playing', 'Performance mod pack'):
     assert phrase in screen, 'the menu is missing: ' + phrase
-assert 'AerixPerfTuner.applyProfile' in screen and 'AerixPerfTuner.applyAutoPreset' in screen
-assert 'AerixPerfTuner.setFpsLimit' in screen and 'AerixPerfTuner.setPacing' in screen
-assert 'AerixPerfTuner.degradeForHeat' in screen and 'installPerfPackNow' in screen
+assert 'AstraForgePerfTuner.applyProfile' in screen and 'AstraForgePerfTuner.applyAutoPreset' in screen
+assert 'AstraForgePerfTuner.setFpsLimit' in screen and 'AstraForgePerfTuner.setPacing' in screen
+assert 'AstraForgePerfTuner.degradeForHeat' in screen and 'installPerfPackNow' in screen
 
 # ── 8. The booster deck gained the frametime sparkline (real histogram) ───────────────────────
 assert 'FrameTimeGraph(' in booster and 'timingHistogram()' in booster
 assert 'NativeFrameCounter.setTimingEnabled(true)' in booster
-assert 'aerix_booster_graph_frametime' in read(RES / 'values/aerix_strings.xml')
+assert 'astraforge_booster_graph_frametime' in read(RES / 'values/astraforge_strings.xml')
 
 # ── 9. Profiles really merge into the game's options.txt ──────────────────────────────────────
 assert 'fun profile(name: String)' in perf_settings

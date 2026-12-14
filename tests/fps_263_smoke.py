@@ -18,12 +18,12 @@ def read(path):
 
 # 1. The built-in readout's own switch must feed the telemetry gate.
 #
-# GameActivity shows the pill on an Aerix Client instance when `AerixClientStore.fpsOverlayEnabled`
+# GameActivity shows the pill on an AstraForge Client instance when `AstraForgeClientStore.fpsOverlayEnabled`
 # is on, but the 26.3 telemetry clause only consulted `show_fps` (default off), so the file the FPS
 # is read from was never written - the pill sat at "-- FPS" on 26.3 no matter what was enabled.
-overlay = read(JAVA / 'aerix/client/AerixClientOverlayView.kt')
-gate = overlay.split('val needsTelemetry =')[1].split('|| AerixClientStore.coordsHudEnabled')[0]
-assert 'AerixClientStore.fpsOverlayEnabled' in gate, \
+overlay = read(JAVA / 'astraforge/client/AstraForgeClientOverlayView.kt')
+gate = overlay.split('val needsTelemetry =')[1].split('|| AstraForgeClientStore.coordsHudEnabled')[0]
+assert 'AstraForgeClientStore.fpsOverlayEnabled' in gate, \
     'the 26.3 telemetry clause must be fed by fpsOverlayEnabled - that is the switch that shows the built-in readout'
 assert 'LauncherPreferences.PREF_SHOW_FPS' in gate, \
     'the launcher-side show_fps preference keeps feeding the gate too'
@@ -32,7 +32,7 @@ assert 'LauncherPreferences.PREF_SHOW_FPS' in gate, \
 game = read(JAVA / 'game/GameActivity.java')
 visibility = game.split('private boolean updateFpsViewVisibility(boolean askOnly, boolean requireMenuHidden)')[1].split('    }')[0]
 assert 'getFpsOverlayEnabled()' in visibility, \
-    'the pill on an Aerix Client instance follows fpsOverlayEnabled, and so must its data source'
+    'the pill on an AstraForge Client instance follows fpsOverlayEnabled, and so must its data source'
 
 # 2. A frame counter that exists but never advances must fall back to the game's own FPS.
 fps = read(JAVA / 'game/FpsView.java')

@@ -12,7 +12,7 @@ assert not (app / 'java/net/kdt/pojavlaunch/mobileglues').exists()
 assert not (app / 'aidl/net/kdt/pojavlaunch/mobileglues').exists()
 assert not (app / 'jni/mobileglues').exists()
 assert not (app / 'java/net/kdt/pojavlaunch/game/renderer/MobileGluesWarning.java').exists()
-assert not (app / 'java/net/kdt/pojavlaunch/aerix/ui/screens/MobileGluesWarningDialog.kt').exists()
+assert not (app / 'java/net/kdt/pojavlaunch/astraforge/ui/screens/MobileGluesWarningDialog.kt').exists()
 assert not (app / 'res/values/mobileglues_strings.xml').exists()
 assert not (app / 'res/drawable/ic_mg_renderer.png').exists()
 assert not list((app / 'res/drawable').glob('avatar_*.webp'))
@@ -36,13 +36,13 @@ files_to_check = [
     app / 'java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java',
     app / 'java/net/kdt/pojavlaunch/prefs/screens/LauncherPreferenceVideoFragment.java',
     app / 'java/net/kdt/pojavlaunch/fragments/InstanceEditorFragment.java',
-    app / 'java/net/kdt/pojavlaunch/aerix/bridge/PojavSettingsBridge.kt',
-    app / 'java/net/kdt/pojavlaunch/aerix/ui/screens/SettingsScreen.kt',
-    app / 'java/net/kdt/pojavlaunch/aerix/ui/screens/InstanceEditorScreen.kt',
+    app / 'java/net/kdt/pojavlaunch/astraforge/bridge/PojavSettingsBridge.kt',
+    app / 'java/net/kdt/pojavlaunch/astraforge/ui/screens/SettingsScreen.kt',
+    app / 'java/net/kdt/pojavlaunch/astraforge/ui/screens/InstanceEditorScreen.kt',
     app / 'jni/CMakeLists.txt',
     app / 'res/xml/pref_video.xml',
     app / 'res/values/strings.xml',
-    app / 'res/values/aerix_strings.xml',
+    app / 'res/values/astraforge_strings.xml',
 ]
 forbidden = (
     'MOBILEGLUES_RENDERER',
@@ -62,7 +62,7 @@ for path in files_to_check:
     for token in forbidden:
         assert token not in text, (path, token)
 
-cleanup = (app / 'java/net/kdt/pojavlaunch/aerix/bridge/RetiredRendererCleanup.java').read_text()
+cleanup = (app / 'java/net/kdt/pojavlaunch/astraforge/bridge/RetiredRendererCleanup.java').read_text()
 assert '"opengles_mobileglues"' in cleanup and '"mobileglues"' in cleanup
 
 gles = (app / 'java/net/kdt/pojavlaunch/game/renderer/impl/GLESRenderSpec.java').read_text()

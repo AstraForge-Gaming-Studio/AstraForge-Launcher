@@ -9,7 +9,7 @@ on:
       - "tools/shoot_site.py"
       - ".github/workflows/preview-shots.yml"
     branches-ignore:
-      - v3_openjdk
+      - main
   workflow_dispatch:
 
 permissions:

@@ -13,11 +13,15 @@ final class DataMigrationPolicy {
 
     static {
         Set<String> authorities = new HashSet<>();
-        // Previous Aerix/Pojav package IDs, including the debug and public/nightly variants.
+        // Previous AstraForge/Pojav package IDs, including the debug and public/nightly variants.
         authorities.add("net.kdt.pojavlaunch.scoped.gamefolder");
         authorities.add("net.kdt.pojavlaunch.scoped.gamefolder.debug");
         authorities.add("net.kdt.pojavlaunch.pub.scoped.gamefolder");
-        // Current Aerix package IDs. These also permit imports between installed Aerix variants.
+        // Current AstraForge package IDs. These also permit imports between installed AstraForge variants.
+        authorities.add("com.astraforge.launcher.scoped.gamefolder");
+        authorities.add("com.astraforge.launcher.scoped.gamefolder.debug");
+        authorities.add("com.astraforge.launcher.nightly.scoped.gamefolder");
+        // Existing installs from the previous application IDs remain importable.
         authorities.add("net.al.aerixlauncher.scoped.gamefolder");
         authorities.add("net.al.aerixlauncher.scoped.gamefolder.debug");
         authorities.add("net.al.aerixlauncher.pub.scoped.gamefolder");
