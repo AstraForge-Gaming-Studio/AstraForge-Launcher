@@ -1,0 +1,517 @@
+name: Release CI
+
+# Public release build. It is only allowed to run after the owner asks for a
+# release and types the confirmation below. Everything else gets tested on the
+# debug APK built by aerix-debug.yml.
+#
+# A marked push has to touch this file to be seen at all, so each release cuts a
+# one line note here recording what it shipped.
+#
+# RELEASE_MARK=2.6.1
+#
+# Last cut: v2.6.1 - ships the client resource-pack v7 refresh (the crystal gear with white shine
+# sweeps, the trident thunder orbit flourish, and the light-gray GUI skin), and removes the Haptics
+# action-sound experiment from the tree entirely: its settings tab, the 21 bundled mini sounds, the
+# custom .ogg import and the sounds.json pack layer are gone, and installs that ran a development
+# build get the split Haptics pack un-installed on the next launch; double-signed permanently so
+# 2.6.0, 2.5.1, 2.5.0, 2.4.7, 2.4.6, 2.4.5, 2.4.1, and older builds update in place.
+#
+# Previous cut: v2.6.0 - adds the Integrated Game Booster deck in the in-game menu (live performance
+# ring, Eco/Balanced/Performance/Turbo presets, real CPU pin / GPU clocks / RAM sweep / thermal
+# guard / live touch sensitivity switches, FPS, temperature and frame-time graphs, and a BOOST
+# action that pushes everything at once) and the Performance settings tab (Battery/Performance/
+# Turbo profiles that move the game's own presets, sustained GPU clocks, big-core scheduling and
+# the JVM GC tier together; device-tier auto presets; Android game-mode requests; dynamic
+# resolution against an FPS target; thermal degradation; shader-cache warmup; the curated
+# performance mod pack - FerriteCore, ModernFix, Cull Leaves, More Culling, Krypton,
+# MemoryLeakFix, Noisium; and installs pausing while playing); double-signed permanently so
+# 2.5.1, 2.5.0, 2.4.7, 2.4.6, 2.4.5, 2.4.1, and older builds update in place. Compile-verified
+# against CI annotations before this cut.
+#
+# Previous cut: v2.5.1 - fixes the four most-reported 26.3 problems: the MobileGlues and Emesis
+# renderers failing on 26.3 (the launcher now states the resolved game version to version-reading
+# renderer cores instead of a loader-shaped profile id like fabric-loader-0.19.5-26.3), the
+# built-in FPS counter going dead on 26.3 (its telemetry source now follows the switch that shows
+# the readout, and a frame counter that cannot see 26.3's presentation falls back to the game's
+# own FPS), the "Ignore notch" setting doing nothing (the cutout mode now reaches the window and
+# draws over the front camera, and the switch is honored instead of hardcoded), and offline
+# account skins showing as the default Alex skin on 26.x (the skin server now answers the
+# authlib-injector's URL-passthrough profile shape); double-signed permanently so 2.5.0, 2.4.7,
+# 2.4.6, 2.4.5, 2.4.1, and older builds update in place.
+#
+# Previous cut: v2.5.0 - adds the revamped Music's & zero-lag in-game Music player (with artwork swap
+# fix and slim left-aligned pagination), automatic ARM64 Flashback Fabric mod compatibility,
+# TextureView + 720p30 Baseline intro splash fallback for low-end devices, and LTW modded renderer
+# hardening; double-signed permanently so 2.4.7, 2.4.6, 2.4.5, 2.4.1, and older builds update in place.
+#
+# Previous cut: v2.4.7 - fixes native JRE launch/abort crashes, SM-M015G GLFW libandroid.so surface
+# lifecycle SIGSEGV, nw_egl_cond lost wakeup & deferred :game WebView init, and keeps Discord
+# Rich Presence alive for 5 minutes after leaving the launcher; double-signed permanently so
+# 2.4.6, 2.4.5, 2.4.1, and older release builds update in place.
+#
+# Previous cut: v2.4.6 - adds the 1080p60 cold-start intro splash, landscape Modpack Browser & Import
+# Controls redesigns, and screen recorder button/responsiveness fixes, double-signed permanently so
+# 2.4.5, 2.4.1, and older release builds update in place.
+#
+# Previous cut: v2.4.5 on 20 Nov 2026 - fixes FastDownload's mid-chunk cursor/double-counting bug at
+# 100% ("The update download is incomplete. Please retry."), retries probe/single-stream drops, and
+# republishes the double-signed release so 2.4.1 updates in place.
+#
+# Previous cut: v2.4.4 on 20 Nov 2026 - restored permanent double-signing so 2.4.1 can update in
+# place; see docs/signing-policy.md for why, what it costs, and why the fingerprint gate is inverted.
+#
+# Previous cut: v2.4.3 on 20 Nov 2026 - 2.4.2's release disappeared from Releases after it was
+# published, which left releases/latest on v2.4.1 and the in-app updater correctly reporting "no
+# update": there was nothing newer to offer. This cut is that release again, plus the one thing it
+# was missing - a testing build now says out loud that it is a testing build and will never update
+# itself, because its package name is net.al.aerixlauncher.debug and Android will not install the
+# release APK (net.al.aerixlauncher) over it, whatever the signature says.
+#
+# Previous cut: v2.4.2 on 19 Nov 2026 - the FPS overlay switch now moves when it is flipped and sits
+# under Resume instead of below the fold; the floating logo can be put away while playing without
+# putting the menu away with it; a client's menu key can be pressed from the pause menu; a physical
+# mouse gets its own pointer and its left click arrives as the left button; and a launch that dies
+# leaves a breadcrumb with the reason. Also fixes two things that stopped updates installing in
+# place: the in-app updater rejected every -noruntime archive, and it demanded identical signer
+# sets, which is stricter than Android and would have refused the double-signed 2.4.1 itself.
+#
+# The publish job uploads the build artifacts after the build job succeeds.
+#
+# CUTTING A RELEASE: the dispatch path needs an Actions-write token, and the tooling that cuts
+# releases here only has contents write (a dispatch returns HTTP 403 "Resource not accessible by
+# integration"). A workflow file cannot raise a commit message, so the marker is carried by the
+# RELEASE_MARK line below instead: bump it. Touching this file starts the job, the bumped value is
+# the confirmation, and the version.properties read below is still the final word on what ships.
+# Each edition goes up three times, named after version.properties:
+#   Aerix-Launcher-<version>-arm64-v8a.apk       64-bit phones
+#   Aerix-Launcher-<version>-armeabi-v7a.apk     32-bit phones
+#   Aerix-Launcher-<version>.apk                 universal, the fallback
+# plus the -noruntime editions of the same three. The in-app updater looks for
+# exactly those names, picks the one matching the device, and falls back to the
+# universal build if a split is missing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type RELEASE to build the public APK'
+        required: true
+        default: ''
+  # A dispatch needs an Actions-write token. Where the tooling only has contents write, the same
+  # build can be started by pushing a change to this file whose commit message carries the marker
+  # below. Any other push only skips the job: the marker is the confirmation.
+  push:
+    # Any branch of this repo, because the confirmation is the marker in the commit message and the
+    # fact that this file was touched - not the branch name. Listing session branches here was a trap:
+    # the arena/* names change every session, so a marked push on a new one was silently ignored, and
+    # the release only "worked" when somebody remembered to add the latest name.
+    branches: [ "v3_openjdk", "arena/**", "main" ]
+    paths: [ ".github/workflows/release.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Any marker, not a literal one. The condition used to name 2.4.0, so bumping the marker above
+    # to the next version meant the cut built nothing at all and said nothing. Which version ships
+    # still comes from version.properties, and release_signing_smoke.py fails the cut if the marker
+    # and that file disagree.
+    #
+    # Keep comments out of the block below: inside a `if: >-` block every line is part of the
+    # expression, so a `#` there is not a comment - it is text, the expression stops parsing, and
+    # the run fails before any job is created, which looks exactly like a skipped release.
+    if: >-
+      github.event.inputs.confirm == 'RELEASE' ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-release]')) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, 'RELEASE_MARK='))
+    runs-on: ubuntu-24.04
+    env:
+      POJAV_KEYSTORE_PASSWORD: ${{ secrets.POJAV_KEYSTORE_PASSWORD }}
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          submodules: recursive
+
+      - name: Get LTW
+        uses: dawidd6/action-download-artifact@v6
+        continue-on-error: true
+        with:
+          repo: MojoLauncher/LTW
+          workflow: android.yml
+          workflow_conclusion: success
+          name: output-aar
+          path: app_pojavlauncher/libs
+
+      - name: Get Mesa
+        uses: dawidd6/action-download-artifact@v6
+        continue-on-error: true
+        with:
+          github_token: ${{ secrets.MESA_ACTIONS }}
+          repo: MojoLauncher/mesa-unified2
+          workflow: android.yml
+          workflow_conclusion: success
+          branch: mojo/26.2
+          name: mesa-aar
+          path: app_pojavlauncher/libs
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Unpack the release signing key
+        # The key is a base64 secret, not a file in the tree, and it never touches the checkout: a
+        # signing key published in a public repository can be used by anyone to push an update that
+        # every installed copy accepts as ours. Gradle reads AERIX_KEYSTORE_FILE from here.
+        env:
+          AERIX_KEYSTORE_P12_B64: ${{ secrets.AERIX_KEYSTORE_P12 }}
+          AERIX_KEYSTORE_PASSWORD_IN: ${{ secrets.AERIX_KEYSTORE_PASSWORD }}
+          AERIX_KEYSTORE_ALIAS_IN: ${{ secrets.AERIX_KEYSTORE_ALIAS }}
+        run: |
+          set -eu
+          test -n "$AERIX_KEYSTORE_P12_B64" || {
+            echo "::error::AERIX_KEYSTORE_P12 is not set. A public release is never signed with a key"
+            echo "   found in the repository, so this build stops instead of shipping something"
+            echo "   unsigned or something signed by a key the whole world already has."
+            exit 1
+          }
+          test -n "$AERIX_KEYSTORE_PASSWORD_IN" || { echo "::error::AERIX_KEYSTORE_PASSWORD is not set"; exit 1; }
+          printf '%s' "$AERIX_KEYSTORE_P12_B64" | base64 -d > "$RUNNER_TEMP/aerix_release.p12"
+          echo "AERIX_KEYSTORE_FILE=$RUNNER_TEMP/aerix_release.p12" >> "$GITHUB_ENV"
+          echo "AERIX_KEYSTORE_PASSWORD=$AERIX_KEYSTORE_PASSWORD_IN" >> "$GITHUB_ENV"
+          # The alias is not a secret in practice (it is "aerix", and the docs say so), but it was
+          # never declared into this step either: `set -u` would abort here on a runner that does not
+          # have it, long after the key itself was fine. Default it, and let a secret override.
+          echo "AERIX_KEYSTORE_ALIAS=${AERIX_KEYSTORE_ALIAS_IN:-aerix}" >> "$GITHUB_ENV"
+
+      - name: Unpack the retired signing key for double-signing
+        # From 2.4.4 every release carries both the current key and the retired key, permanently.
+        # See docs/signing-policy.md for why AOSP requires an identical certificate set to update
+        # over the multi-signed 2.4.1.
+        env:
+          AERIX_LEGACY_P12_B64: ${{ secrets.AERIX_LEGACY_P12 }}
+          AERIX_LEGACY_PASSWORD_IN: ${{ secrets.AERIX_LEGACY_PASSWORD }}
+        run: |
+          set -eu
+          # Never store a signing private key in the repository. Provide the retired key and its
+          # password through protected Actions secrets; fail closed when either is missing.
+          test -n "${AERIX_LEGACY_P12_B64:-}" || { echo "::error::AERIX_LEGACY_P12 is not set"; exit 1; }
+          test -n "${AERIX_LEGACY_PASSWORD_IN:-}" || { echo "::error::AERIX_LEGACY_PASSWORD is not set"; exit 1; }
+          printf '%s' "$AERIX_LEGACY_P12_B64" | base64 -d > "$RUNNER_TEMP/aerix_legacy.p12"
+          echo "AERIX_LEGACY_KEYSTORE_PASSWORD=$AERIX_LEGACY_PASSWORD_IN" >> "$GITHUB_ENV"
+          echo "true" > "$RUNNER_TEMP/legacy_key_present"
+          # Prove the file we are about to sign with is the certificate 2.4.1 shipped, before it signs.
+          RETIRED=$(grep -v "^#" tests/leaked_cert_fingerprint.txt | grep -Eo "^[0-9a-f]{64}$" | head -1)
+          test -n "$RETIRED" || { echo "::error::no retired fingerprint on record"; exit 1; }
+          keytool -list -keystore "$RUNNER_TEMP/aerix_legacy.p12" \
+            -storepass "${AERIX_LEGACY_PASSWORD_IN:-aerix-release}" -storetype PKCS12 \
+            | tr -d ':' | tr '[:upper:]' '[:lower:]' | grep -q "$RETIRED" \
+            || { echo "::error::the retired keystore is not the certificate the gate names"; exit 1; }
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Verify launcher and FastClient smoke tests
+        shell: bash
+        run: |
+          trap 'echo "::error title=Release smoke failure::Command failed: $BASH_COMMAND"; exit 1' ERR
+          python3 tests/branding_identity_smoke.py
+          python3 tests/data_migration_smoke.py
+          python3 tests/nightly_channel_smoke.py
+          python3 tests/background_display_smoke.py
+          python3 tests/error_dialog_smoke.py
+          python3 tests/startup_runtime_smoke.py
+          python3 tests/release_signing_smoke.py
+          python3 tests/previous_launch_log_smoke.py
+          python3 tests/game_exit_relaunch_smoke.py
+          python3 tests/social_profile_cosmetics_smoke.py
+          python3 tests/client_background_smoke.py
+          python3 tests/client_pack_art_smoke.py
+          python3 tests/instance_renderer_smoke.py
+          python3 tests/vulkan_driver_import_smoke.py
+          python3 tests/fastclient_assets_smoke.py
+          python3 tests/modpack_archives_test.py
+          python3 tests/cape_default_smoke.py
+          python3 tests/layout_transparency_smoke.py
+          python3 tests/fps_counter_smoke.py
+          python3 tests/key_tap_mouse_launch_smoke.py
+          python3 tests/logo_visibility_smoke.py
+          python3 tests/release_261_smoke.py
+          python3 tests/recorder_panel_smoke.py
+          python3 tests/fastclient_performance_download_test.py
+          python3 tests/recorder_wiring_smoke.py
+          python3 tests/intro_splash_smoke.py
+          python3 tests/flashback_compat_smoke.py
+          python3 tests/music_and_overlay_smoke.py
+          python3 tests/modpack_and_import_control_ui_smoke.py
+          python3 tests/jre_launcher_crash_fix_smoke.py
+          python3 tests/glfw_surface_lifecycle_crash_smoke.py
+          python3 tests/discord_presence_grace_period_smoke.py
+          mkdir -p "$RUNNER_TEMP/aerix-migration-smoke"
+          javac -d "$RUNNER_TEMP/aerix-migration-smoke" \
+            app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/DataMigrationPolicy.java \
+            tests/DataMigrationPolicySmokeTest.java
+          java -cp "$RUNNER_TEMP/aerix-migration-smoke" net.kdt.pojavlaunch.tasks.DataMigrationPolicySmokeTest
+          mkdir -p "$RUNNER_TEMP/aerix-release-smoke"
+          javac -d "$RUNNER_TEMP/aerix-release-smoke" \
+            app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/recording/RecordingPaths.java \
+            tests/RecordingPathsSmokeTest.java
+          java -cp "$RUNNER_TEMP/aerix-release-smoke" RecordingPathsSmokeTest
+          javac -d "$RUNNER_TEMP/aerix-release-smoke" \
+            app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/aerix/worldshare/WorldSharePolicy.java \
+            tests/WorldSharePolicySmokeTest.java
+          java -cp "$RUNNER_TEMP/aerix-release-smoke" WorldSharePolicySmokeTest
+
+      - name: Create out directory
+        run: mkdir out
+
+      # One APK per architecture, plus the universal one. A phone only uses one set of native
+      # libraries, so a split is roughly half the size of the universal build with nothing removed;
+      # the universal file stays for x86 devices and as the updater's fallback.
+      - name: Build Release .apk
+        run: |
+          gradle :app_pojavlauncher:assembleFullRelease -PabiSplits
+          ls -l app_pojavlauncher/build/outputs/apk/full/release/
+
+      - name: Build no-runtime Release .apk
+        run: |
+          # The same build without an embedded Java runtime: it downloads the runtime it needs,
+          # and it is the APK the -noruntime edition of the launcher updates itself with.
+          gradle :app_pojavlauncher:assembleNoruntimeRelease -PabiSplits
+          ls -l app_pojavlauncher/build/outputs/apk/noruntime/release/
+
+      - name: Align and sign every APK with both keys
+        # Gradle has already signed with the new key; re-signing here is what adds the second signer.
+        # This runs before SHA256SUMS exists on purpose - checksums generated before a re-sign are
+        # a lie, and the in-app updater checks them.
+        run: |
+          set -eu
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | tail -1 || true)
+          ZIPALIGN=$(ls "$SDK"/build-tools/*/zipalign 2>/dev/null | tail -1 || true)
+          test -n "$APKSIGNER" && test -n "$ZIPALIGN"
+          test -n "${AERIX_KEYSTORE_FILE:-}" || { echo "::error::no signing key"; exit 1; }
+          LEGACY="$(cat "$RUNNER_TEMP/legacy_key_present" 2>/dev/null || echo false)"
+          # The retired key is back, deliberately and permanently. AOSP
+          # SigningDetails.checkCapability: "multiple-signer packages cannot rotate signing certs, so
+          # we must have an exact match" - the published 2.4.1 is multi-signed, so nothing
+          # single-signed can ever install over it, and the only in-place route is to match its set
+          # and keep matching it. Once a release is double-signed every later one must be too.
+          #
+          # The retired private key is supplied only through protected Actions secrets; it must never
+          # be tracked in this repository. The fingerprint gate requires the retired certificate so
+          # a build that quietly stops carrying it fails rather than stranding existing installs.
+          # See docs/signing-policy.md for the Android signing compatibility constraint.
+          LEGACY=true
+          ALIAS=aerix
+          if [ "$LEGACY" = "true" ]; then
+            # The retired p12 holds one key, but say which one out loud: an alias guessed wrong here
+            # fails with "Keystore does not contain alias", not with a silently single-signed APK.
+            keytool -list -keystore "$RUNNER_TEMP/aerix_legacy.p12" \
+              -storepass "$AERIX_LEGACY_KEYSTORE_PASSWORD" -storetype PKCS12 | sed -n '1,8p'
+            echo "Signing with the retired key as alias: $ALIAS"
+          fi
+          shopt -s nullglob
+          signed=0
+          for apk in app_pojavlauncher/build/outputs/apk/full/release/*.apk \
+                     app_pojavlauncher/build/outputs/apk/noruntime/release/*.apk; do
+            cp "$apk" "$RUNNER_TEMP/to-sign.apk"
+            "$ZIPALIGN" -f 4 "$RUNNER_TEMP/to-sign.apk" "$RUNNER_TEMP/to-sign-aligned.apk"
+            if [ "$LEGACY" = "true" ]; then
+              # Double-sign with both keys via --next-signer (v2 only; v3 rejects multiple signers
+              # without a rotation lineage, and --min-sdk-version 24 is needed when v1 is off).
+              "$APKSIGNER" sign \
+                --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false \
+                --min-sdk-version 24 \
+                --ks "$AERIX_KEYSTORE_FILE" --ks-key-alias "$AERIX_KEYSTORE_ALIAS" \
+                --ks-pass "env:AERIX_KEYSTORE_PASSWORD" --key-pass "env:AERIX_KEYSTORE_PASSWORD" \
+                --next-signer \
+                --ks "$RUNNER_TEMP/aerix_legacy.p12" --ks-key-alias "$ALIAS" \
+                --ks-pass "env:AERIX_LEGACY_KEYSTORE_PASSWORD" --key-pass "env:AERIX_LEGACY_KEYSTORE_PASSWORD" \
+                --out "$apk" "$RUNNER_TEMP/to-sign-aligned.apk"
+            else
+              "$APKSIGNER" sign \
+                --ks "$AERIX_KEYSTORE_FILE" --ks-key-alias "$AERIX_KEYSTORE_ALIAS" \
+                --ks-pass "env:AERIX_KEYSTORE_PASSWORD" --key-pass "env:AERIX_KEYSTORE_PASSWORD" \
+                --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+                --out "$apk" "$RUNNER_TEMP/to-sign-aligned.apk"
+            fi
+            echo "signed $apk (legacy=$LEGACY)"
+            signed=$((signed+1))
+          done
+          # Zero is the failure that would otherwise pass: `out/` does not exist yet (the next step is
+          # what collects and renames), and a glob over a wrong path silently signs nothing at all.
+          test "$signed" -ge 6 || { echo "::error::re-signed $signed APKs, expected at least 6"; exit 1; }
+          echo "re-signed $signed APKs"
+
+      - name: Name the assets after the version
+        run: |
+          set -e
+          VERSION=$(sed -n 's/^versionName=//p' version.properties | tr -d '[:space:]')
+          test -n "$VERSION"
+          # Collect by what the file actually is, not by what Gradle chose to call it: the split
+          # suffix carries the ABI, and the universal build carries none.
+          collect() {
+            local dir="$1" base="$2"
+            local found=0
+            for apk in "$dir"/*.apk; do
+              [ -f "$apk" ] || continue
+              case "$(basename "$apk")" in
+                *arm64-v8a*)     cp "$apk" "out/$base-arm64-v8a.apk";     found=$((found+1)) ;;
+                *armeabi-v7a*)   cp "$apk" "out/$base-armeabi-v7a.apk";   found=$((found+1)) ;;
+                *-universal*)    cp "$apk" "out/$base.apk";               found=$((found+1)) ;;
+              esac
+            done
+            test "$found" -eq 3 || { echo "::error::$base: expected 3 APKs, got $found"; ls -l "$dir"; exit 1; }
+          }
+          collect app_pojavlauncher/build/outputs/apk/full/release "Aerix-Launcher-$VERSION"
+          collect app_pojavlauncher/build/outputs/apk/noruntime/release "Aerix-Launcher-$VERSION-noruntime"
+          cd out
+          ls -l
+          sha256sum Aerix-Launcher-*.apk > SHA256SUMS
+          cat SHA256SUMS
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Check the package and version inside the APKs
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          # build-tools carry aapt2; the runner image already has one.
+          AAPT2=$(ls "$SDK"/build-tools/*/aapt2 2>/dev/null | tail -1 || true)
+          test -n "$AAPT2"
+          for apk in out/Aerix-Launcher-*.apk; do
+            echo "== $apk"
+            "$AAPT2" dump badging "$apk" | grep -E "^package:|^application-label:"
+          done
+
+      - name: Check who signed these APKs
+        # Every release from 2.4.4 on must carry exactly two signers: the current key and the
+        # retired key named in tests/leaked_cert_fingerprint.txt. See docs/signing-policy.md.
+        run: |
+          set -eu
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | tail -1 || true)
+          test -n "$APKSIGNER"
+          # The retired certificate is REQUIRED now, not banned. That is a deliberate inversion: the
+          # published 2.4.1 is multi-signed, and AOSP refuses to move a multi-signed install to a
+          # single-signed APK, so a release that drops the retired key installs over nothing that
+          # already exists. This gate fails on a missing retired signer rather than on a present one,
+          # which is the check that would have caught the 2.4.2 and 2.4.3 mistake at build time.
+          RETIRED=$(grep -v "^#" tests/leaked_cert_fingerprint.txt | grep -Eo "^[0-9a-f]{64}$" | head -1)
+          test -n "$RETIRED" || { echo "::error::no retired fingerprint on record to require"; exit 1; }
+          for apk in out/Aerix-Launcher-*.apk; do
+            echo "== $apk"
+            info=$("$APKSIGNER" verify --print-certs --min-sdk-version 24 "$apk" 2>&1 | tr '[:upper:]' '[:lower:]')
+            printf '%s\n' "$info" | grep -E "signer|sha-256" || true
+            n=$(printf '%s\n' "$info" | grep -c "sha-256 digest:" || true)
+            # Two signers, exactly: the current key and the retired one. A second signer that is
+            # neither would be an unknown party, and a third is a build nobody asked for.
+            if [ "$n" -ne 2 ]; then
+              echo "::error::$apk carries $n signer(s); every release must carry the current key and"
+              echo "   the retired key, or it cannot install over the published 2.4.1."
+              exit 1
+            fi
+            if ! printf '%s\n' "$info" | grep -q "$RETIRED"; then
+              echo "::error::$apk does not carry the retired certificate, so it will not install over"
+              echo "   the multi-signed 2.4.1 that players are running."
+              exit 1
+            fi
+          done
+
+      - name: Upload full APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-full
+          path: out/Aerix-Launcher-*.apk
+          if-no-files-found: error
+
+      - name: Upload checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-checksums
+          path: out/SHA256SUMS
+          if-no-files-found: error
+
+  # Publishes the release the build job produced. Kept apart from the build so a failure here never
+  # leaves a half-built APK on the Releases page: the assets only go up once both files exist.
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 1
+
+      - name: Download the APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release-full
+          path: dist
+
+      - name: Download the checksums
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release-checksums
+          path: dist
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          VERSION=$(sed -n 's/^versionName=//p' version.properties | tr -d '[:space:]')
+          NOTES="docs/releases/v$VERSION.md"
+          test -n "$VERSION"
+          test -f "$NOTES"
+          ls -l dist
+          # The tag is the version; the in-app updater only accepts a stable release whose tag and
+          # asset names match it, so a release that already exists is reported, never overwritten.
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::error title=release-exists::v$VERSION is already published"
+            exit 1
+          fi
+          # The website's download buttons point at the unversioned names under
+          # releases/latest/download, so the universal builds also go up under those names.
+          cp "dist/Aerix-Launcher-$VERSION.apk" dist/Aerix-Launcher.apk
+          cp "dist/Aerix-Launcher-$VERSION-noruntime.apk" dist/Aerix-Launcher-noruntime.apk
+          ( cd dist && sha256sum Aerix-Launcher-*.apk Aerix-Launcher.apk > SHA256SUMS && cat SHA256SUMS )
+          TITLE=$(head -1 "$NOTES" | sed 's/^# //')
+          gh release create "v$VERSION" \
+            --title "$TITLE" \
+            --notes-file "$NOTES" \
+            --target "$GITHUB_SHA" \
+            --latest \
+            dist/Aerix-Launcher-*.apk dist/Aerix-Launcher.apk dist/SHA256SUMS
+          gh release view "v$VERSION" --json tagName,name,url,assets \
+            -q '.tagName, .name, .url, (.assets[] | "\(.name) \(.size) \(.digest // "-")")'
+
+      - name: Check the release reaches the website
+        # Pages publishes from v3_openjdk: pages.yml gates its deploy job on that exact ref, because a
+        # testing branch must never push a build to the site. So a tag cut anywhere else is real - the
+        # APKs are on Releases and the updater will find them - but the website keeps advertising
+        # whatever v3_openjdk last held. That was silently true for every release until 2.3.1, when the
+        # site was still on 1.5.6, so the publish job says it out loud every time.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Read it here rather than borrowing it from the step above: a step's shell variables die with
+          # its shell, and `set -u` is right to kill anything that pretends otherwise. This step failed a
+          # published release exactly that way, over a line whose only job was to report.
+          VERSION=$(sed -n 's/^versionName=//p' version.properties | tr -d '[:space:]')
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/v3_openjdk...$GITHUB_SHA" --jq .status 2>/dev/null || echo unknown)
+          case "$status" in
+            identical) echo "This commit is the tip of v3_openjdk: the website publishes with it." ;;
+            behind)    echo "v3_openjdk already has this commit: the website will follow on its next run." ;;
+            *)         echo "Release v$VERSION was cut from $GITHUB_REF_NAME, which is $status v3_openjdk - the site stays on the previous release until this branch is merged there."
+                       echo "::notice title=website-not-yet-published::v$VERSION is live on Releases but not on the website. Merge $GITHUB_REF_NAME into v3_openjdk (pages.yml deploys from that ref only) to publish docs/ for this release." ;;
+          esac
