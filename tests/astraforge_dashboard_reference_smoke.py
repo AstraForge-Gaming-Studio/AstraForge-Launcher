@@ -8,6 +8,7 @@ HOME = (MAIN / "java/net/kdt/pojavlaunch/astraforge/ui/screens/HomeScreen.kt").r
 SURFACES = (MAIN / "java/net/kdt/pojavlaunch/astraforge/theme/AstraForgeSurface.kt").read_text()
 PREFS = (MAIN / "java/net/kdt/pojavlaunch/astraforge/bridge/AstraForgePreferences.kt").read_text()
 SHELL = (MAIN / "java/net/kdt/pojavlaunch/astraforge/ui/AstraForgeLauncherScreen.kt").read_text()
+NAV = (MAIN / "java/net/kdt/pojavlaunch/astraforge/ui/AstraForgeNavigationRail.kt").read_text()
 
 assert "val canvas = Color(0xFF080916)" in SURFACES
 assert "val accentDefault = Color(0xFF8C44F5)" in SURFACES
@@ -29,6 +30,8 @@ assert "PojavNavigator.openDiscord(activity)" in HOME
 assert "HomeRepositoryCard(accent, actions.repository" in HOME
 assert "HomeDiscordCard(accent, actions.discord" in HOME
 assert "net.kdt.pojavlaunch.astraforge.ui.screens.SocialJoinToastBanner" in SHELL
+assert "desktopNavigationDrawerWidth" in NAV and "AstraForgeSurface.panel.copy(alpha = 0.96f)" in NAV
+assert "if (!desktopDrawer || section == LauncherSection.SOCIALS)" in SHELL
 rail_source = (MAIN / "java/net/kdt/pojavlaunch/astraforge/ui/AstraForgeNavigationRail.kt").read_text()
 import re
 section_enum = re.search(r"enum class LauncherSection\s*\{(.*?)\n\}", rail_source, re.S).group(1)

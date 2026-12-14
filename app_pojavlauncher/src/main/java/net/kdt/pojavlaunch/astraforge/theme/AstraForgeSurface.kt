@@ -175,6 +175,7 @@ object AstraForgeMetrics {
     val pageHeaderHeight: Dp = 44.dp
     val navigationRailWidth: Dp = 62.dp
     val expandedNavigationRailWidth: Dp = 72.dp
+    val desktopNavigationDrawerWidth: Dp = 216.dp
     val glassSurfaceElevation: Dp = 1.dp
     val glassFloatingElevation: Dp = 3.dp
     val glassRailElevation: Dp = 2.dp

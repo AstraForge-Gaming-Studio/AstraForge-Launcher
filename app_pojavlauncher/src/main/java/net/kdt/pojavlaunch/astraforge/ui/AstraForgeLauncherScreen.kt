@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.IntOffset
 import androidx.fragment.app.FragmentActivity
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences
@@ -76,6 +77,7 @@ import net.kdt.pojavlaunch.astraforge.guide.AstraForgeGuideState
 import net.kdt.pojavlaunch.astraforge.guide.GuideRegistry
 import net.kdt.pojavlaunch.astraforge.guide.LocalGuideRegistry
 import net.kdt.pojavlaunch.astraforge.guide.rememberGuideSteps
+import net.kdt.pojavlaunch.astraforge.theme.ASTRAFORGE_COMPACT_HEIGHT_THRESHOLD_DP
 import net.kdt.pojavlaunch.astraforge.theme.AstraForgeSpacing
 import net.kdt.pojavlaunch.astraforge.theme.AstraForgeSurface
 import net.kdt.pojavlaunch.astraforge.theme.AstraForgeThemeManager
@@ -118,6 +120,9 @@ fun AstraForgeLauncherScreen(activity: FragmentActivity) {
         net.kdt.pojavlaunch.astraforge.ui.screens.LauncherUpdateNoticeHost(activity)
     }
     val section = AstraForgeNav.section
+    val configuration = LocalConfiguration.current
+    val desktopDrawer = configuration.screenWidthDp >= 900 &&
+        configuration.screenHeightDp >= ASTRAFORGE_COMPACT_HEIGHT_THRESHOLD_DP
     var clientOwnerPage by rememberSaveable { mutableStateOf(ClientOwnerPage.OWNERS) }
     val navigate: (LauncherSection) -> Unit = { target ->
         when (target) {
@@ -187,7 +192,11 @@ fun AstraForgeLauncherScreen(activity: FragmentActivity) {
                     AstraForgeNavigationRail(
                         selectedSection = section,
                         onNavigate = navigate,
-                        onCreateInstance = { AstraForgeNav.navigate(LauncherSection.CREATE_INSTANCE) }
+                        onCreateInstance = { AstraForgeNav.navigate(LauncherSection.CREATE_INSTANCE) },
+                        onOpenProfile = {
+                            SocialsNavigation.requestMyProfile()
+                            navigate(LauncherSection.SOCIALS)
+                        }
                     )
                 }
                 Box(
@@ -271,16 +280,18 @@ fun AstraForgeLauncherScreen(activity: FragmentActivity) {
                 }
                 // Keep Home's utility shortcuts pinned to the launcher shell so they remain
                 // available while any destination from this rail is open.
-                AstraForgeHomeUtilityRail(
-                    selectedSection = section,
-                    onNavigate = navigate,
-                    onOpenProfile = {
-                        SocialsNavigation.requestMyProfile()
-                        navigate(LauncherSection.SOCIALS)
-                    },
-                    onQuickTools = { navigate(LauncherSection.QUICK_TOOLS) },
-                    onInstances = { navigate(LauncherSection.INSTANCE_SELECTOR) }
-                )
+                if (!desktopDrawer || section == LauncherSection.SOCIALS) {
+                    AstraForgeHomeUtilityRail(
+                        selectedSection = section,
+                        onNavigate = navigate,
+                        onOpenProfile = {
+                            SocialsNavigation.requestMyProfile()
+                            navigate(LauncherSection.SOCIALS)
+                        },
+                        onQuickTools = { navigate(LauncherSection.QUICK_TOOLS) },
+                        onInstances = { navigate(LauncherSection.INSTANCE_SELECTOR) }
+                    )
+                }
             }
 
             FestivalTitleText(
