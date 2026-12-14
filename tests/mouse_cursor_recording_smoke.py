@@ -176,22 +176,19 @@ check("the choice is persisted", 'putString(KEY_UI_STYLE, value.name)' in astraf
 check("the choice is Compose state, so no restart is needed",
       "var uiStyle by mutableStateOf" in astraforge_prefs)
 home = read(os.path.join(JAVA, "astraforge", "ui", "screens"), "HomeScreen.kt")
-check("the switch sits at the top of the dashboard", "AstraForgeUiStyleSwitch" in home)
-check("the two layouts animate into position",
+check("the home-layout choice lives in Launcher settings, not as a banner",
+      "homeLayoutEntries" in settings and "saveUiStyle" in settings and "AstraForgeUiStyleSwitch" not in home)
+check("the character layout retains its smooth stage sizing",
       "animateDpAsState" in home and "animateFloatAsState" in home)
-check("the pills move with a sliding highlight", 'label = "uiStylePill"' in home)
-# Dashboard is a separate composition: it puts real launcher actions and instances beside the
-# Quick Play card. Keep it distinct from the optional Character-focused layout.
+# Dashboard is a separate composition: real instance state, an actual GitHub release card and
+# launch/actions. Keep it distinct from the optional Character-focused layout.
 classic_block = home[home.index("if (AstraForgePreferences.uiStyle == AstraForgeLauncherUiStyle.PREMIUM)"):]
 classic_block = classic_block[:classic_block.index("} else {")]
 check("dashboard layout is its own composition", "ClassicHomeDashboard(" in classic_block)
-check("dashboard keeps the switch, so character layout is always reachable",
-      "AstraForgeUiStyleSwitch" in classic_block)
-check("the dashboard and Quick Play card are both drawn",
-      "WideHomeDashboard(" in home and "CompactHomeDashboard(" in home
-      and "ActionMenuCard(" in home[home.index("private fun ClassicHomeDashboard"):])
-check("the split matches the layout the screenshot showed",
-      "maxWidth >= 500.dp" in home and "ContentWeight" in home and "ActionMenuWeight" in home)
+check("dashboard is responsive across landscape and compact screens",
+      "WideHomeDashboard(" in home and "CompactHomeDashboard(" in home and "maxWidth >= 720.dp" in home)
+check("real instances, live release notes, tasks and quick actions populate Home",
+      "ActiveWorldPanel(" in home and "LatestReleasePanel(" in home and "PojavTaskBridge.taskCount" in home and "QuickTiles(" in home)
 check("the old sections are still the ones the page names",
       "astraforge_home_your_space" in home and "astraforge_home_active_world" in home)
 

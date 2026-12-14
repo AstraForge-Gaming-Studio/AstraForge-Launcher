@@ -109,6 +109,7 @@ import net.kdt.pojavlaunch.PojavApplication
 import net.kdt.pojavlaunch.R
 import net.kdt.pojavlaunch.Tools
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeColorTheme
+import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeLauncherUiStyle
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeTransitionType
 import net.kdt.pojavlaunch.astraforge.bridge.AssetPlatform
@@ -1023,6 +1024,7 @@ private fun LauncherTabContent(activity: FragmentActivity) {
     val revision = PojavSettingsBridge.revision
     var showColorPicker by remember { mutableStateOf(false) }
 
+    val homeLayoutEntries = AstraForgeLauncherUiStyle.values().map { it.name to it.label }
     val platformLabels = listOf(
         AssetPlatform.MODRINTH.name to stringResource(R.string.astraforge_download_platform_modrinth),
         AssetPlatform.CURSEFORGE.name to stringResource(R.string.astraforge_download_platform_curseforge)
@@ -1073,11 +1075,24 @@ private fun LauncherTabContent(activity: FragmentActivity) {
             DiscordPresenceSettingsCard()
         }
 
-        // Group 1: Color theme, custom color, festival effects, full screen (Mirai LauncherSettingsScreen)
+        // Group 1: Home layout, color theme, accent, festival effects and full screen.
         item {
             SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
                 MiraiListSettingsCard(
                     position = CardPosition.Top,
+                    items = homeLayoutEntries,
+                    currentId = AstraForgePreferences.uiStyle.name,
+                    defaultId = AstraForgeLauncherUiStyle.PREMIUM.name,
+                    title = "Home layout",
+                    summary = "Choose the instance dashboard or the character-focused home page.",
+                    getItemText = { it.second },
+                    getItemId = { it.first },
+                    onValueChange = { item ->
+                        AstraForgePreferences.saveUiStyle(AstraForgeLauncherUiStyle.valueOf(item.first))
+                    }
+                )
+                MiraiListSettingsCard(
+                    position = CardPosition.Middle,
                     items = themeEntries,
                     currentId = AstraForgePreferences.colorTheme.name,
                     defaultId = AstraForgeColorTheme.ASTRAFORGE.name,

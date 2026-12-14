@@ -94,7 +94,7 @@ object AstraForgePreferences {
     const val KEY_DISCORD_CLICKABLE_LINKS = "astraforgeDiscordClickableLinks"
 
     const val DEFAULT_CUSTOM_COLOR = 0xFF8C44F5.toInt()
-    const val DEFAULT_BACKGROUND_OPACITY = 60
+    const val DEFAULT_BACKGROUND_OPACITY = 35
 
     /**
      * How solid the cards, pills and panels on top of the wallpaper are, as a percentage.

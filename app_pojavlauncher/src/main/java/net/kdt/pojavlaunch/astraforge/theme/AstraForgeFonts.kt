@@ -19,7 +19,7 @@ object AstraForgeFonts {
     private const val PREFS = "astraforge_font_style"
     private const val KEY = "selected"
     val choices = listOf(
-        AstraForgeFontChoice("default", "Default"),
+        AstraForgeFontChoice("default", "AstraForge Sans", R.font.font_poppins),
         AstraForgeFontChoice("minecraft", "Minecraft", R.font.minecraft_ten),
         AstraForgeFontChoice("pressstart2p", "Pixel · Press Start 2P", R.font.font_pressstart2p),
         AstraForgeFontChoice("silkscreen", "Pixel · Silkscreen", R.font.font_silkscreen),
@@ -79,7 +79,7 @@ object AstraForgeFonts {
     fun applyNativeTheme(activity: Activity) {
         initialize(activity)
         val style = when (selectedId) {
-            "default" -> R.style.AstraForgeFont_default
+            "default" -> R.style.AstraForgeFont_poppins
             "minecraft" -> R.style.AstraForgeFont_minecraft
             "pressstart2p" -> R.style.AstraForgeFont_pressstart2p
             "silkscreen" -> R.style.AstraForgeFont_silkscreen

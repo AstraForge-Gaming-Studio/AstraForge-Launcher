@@ -32,7 +32,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,8 +52,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,10 +60,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeLauncherUiStyle
 import androidx.compose.runtime.mutableFloatStateOf
@@ -97,8 +92,10 @@ import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import net.kdt.pojavlaunch.BuildConfig
 import net.kdt.pojavlaunch.R
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgeInstance
+import net.kdt.pojavlaunch.astraforge.bridge.LauncherUpdater
 import net.kdt.pojavlaunch.astraforge.bridge.GameDownloadTarget
 import net.kdt.pojavlaunch.astraforge.bridge.PojavAccountBridge
 import net.kdt.pojavlaunch.astraforge.bridge.PojavInstanceBridge
@@ -124,10 +121,6 @@ import net.kdt.pojavlaunch.contracts.OpenDocumentWithExtension
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
-
-private const val ContentWeight = 7.4f
-private const val ActionMenuWeight = 2.6f
-private val ActionMenuOuterPadding = 12.dp
 
 /** Degrees of doll rotation per pixel of horizontal drag (mirai LauncherScreen). */
 private const val DOLL_DRAG_DEG_PER_PX = 0.45f
@@ -166,6 +159,7 @@ private class HomeActions(
     val fileManager: () -> Unit,
     val logs: () -> Unit,
     val accounts: () -> Unit,
+    val settings: () -> Unit,
     val astraforgeAccount: () -> Unit,
     val repository: () -> Unit,
     val discord: () -> Unit,
@@ -177,6 +171,7 @@ private class HomeActions(
 fun HomeScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) {
     LaunchedEffect(Unit) {
         PojavAccountBridge.ensureLoaded()
+        net.kdt.pojavlaunch.astraforge.bridge.LauncherUpdateNotices.checkIfDue()
     }
     val instances = PojavInstanceBridge.instances
     val selected = PojavInstanceBridge.selected
@@ -207,6 +202,7 @@ fun HomeScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) 
         fileManager = { navigate(LauncherSection.FILES) },
         logs = { navigate(LauncherSection.LOGS) },
         accounts = { navigate(LauncherSection.ACCOUNTS) },
+        settings = { navigate(LauncherSection.SETTINGS) },
         astraforgeAccount = { AstraForgeNav.navigate(LauncherSection.ASTRAFORGE_ACCOUNT) },
         repository = { PojavNavigator.openUrl(activity, "https://github.com/AstraForge-Gaming-Studio/AstraForge-Launcher") },
         discord = { PojavNavigator.openDiscord(activity) },
@@ -214,33 +210,24 @@ fun HomeScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) 
         instanceSelector = { navigate(LauncherSection.INSTANCE_SELECTOR) }
     )
 
-    // The Dashboard composition emphasizes real launcher state (selected/recent instances,
-    // current tasks and linked destinations) plus a dedicated Quick Play card on wide screens.
-    // Character layout stays available as an alternative. Reading this preference as Compose state
-    // keeps the switch instant and preserves the player's selection without a restart.
+    // Dashboard is the data-first Home; Character is the optional 3D skin layout. The layout
+    // preference remains live Compose state and is changed from Settings, not a large banner that
+    // steals the home page's first row.
     if (AstraForgePreferences.uiStyle == AstraForgeLauncherUiStyle.PREMIUM) {
         val accent = AstraForgeThemeManager.currentAccent()
         val taskCount = PojavTaskBridge.taskCount
         val recent = remember(instances, selected) {
             instances.filterNot { it == selected }.take(8).ifEmpty { instances.take(8) }
         }
-        Column(modifier = Modifier.fillMaxSize()) {
-            // The switch stays on the page in both skins, so choosing the old look is never a trap.
-            AstraForgeUiStyleSwitch(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = AstraForgeSpacing.mdPlus, end = AstraForgeSpacing.mdPlus, top = AstraForgeSpacing.xs)
-            )
-            ClassicHomeDashboard(
-                selected = selected,
-                instances = instances,
-                recent = recent,
-                count = instances.size,
-                accent = accent,
-                taskCount = taskCount,
-                actions = actions
-            )
-        }
+        ClassicHomeDashboard(
+            activity = activity,
+            selected = selected,
+            recent = recent,
+            count = instances.size,
+            accent = accent,
+            taskCount = taskCount,
+            actions = actions
+        )
     } else {
         HomeCharacterStage(
             selected = selected,
@@ -252,60 +239,34 @@ fun HomeScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) 
     }
 }
 
-/**
- * Responsive Dashboard layout: real launcher content on the left (weight 7.4f) and a docked
- * Quick Play card on the right (weight 2.6f) whenever the window is 500.dp wide or more. The
- * Character layout still provides the rotatable 3D skin preview. At 720.dp landscape width the
- * dashboard uses [WideHomeDashboard]; smaller windows scroll as [CompactHomeDashboard].
- */
+/** Responsive, data-first Dashboard: a real active-instance hero, live GitHub release details,
+ * installed instances, task state and actual launcher shortcuts. Landscape layouts use a split
+ * panel; compact layouts become a scrollable card list with a two-column Quick Actions grid. */
 @Composable
 private fun ClassicHomeDashboard(
+    activity: FragmentActivity,
     selected: AstraForgeInstance?,
-    instances: List<AstraForgeInstance>,
     recent: List<AstraForgeInstance>,
     count: Int,
     accent: Color,
     taskCount: Int,
     actions: HomeActions
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val showActionMenu = maxWidth >= 500.dp
-        Row(modifier = Modifier.fillMaxSize()) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .weight(if (showActionMenu) ContentWeight else 1f)
-                    .fillMaxHeight()
-                    .padding(start = AstraForgeSpacing.mdPlus, end = AstraForgeSpacing.smCompact, top = AstraForgeSpacing.smPlus)
-            ) {
-                if (maxWidth >= 720.dp && maxWidth > maxHeight) {
-                    WideHomeDashboard(selected, recent, count, accent, taskCount, actions)
-                } else {
-                    CompactHomeDashboard(selected, recent, count, accent, taskCount, actions)
-                }
-            }
-            if (showActionMenu) {
-                ActionMenuCard(
-                    selected = selected,
-                    instances = instances,
-                    actions = actions,
-                    modifier = Modifier
-                        .guideAnchor(AstraForgeGuideState.PLAY)
-                        .weight(ActionMenuWeight)
-                        .fillMaxHeight()
-                        .padding(
-                            top = ActionMenuOuterPadding,
-                            bottom = ActionMenuOuterPadding,
-                            end = ActionMenuOuterPadding
-                        )
-                )
-            }
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = AstraForgeSpacing.mdPlus, vertical = AstraForgeSpacing.smPlus)
+    ) {
+        if (maxWidth >= 720.dp && maxWidth > maxHeight) {
+            WideHomeDashboard(activity, selected, recent, count, accent, taskCount, actions)
+        } else {
+            CompactHomeDashboard(activity, selected, recent, count, accent, taskCount, actions)
         }
     }
 }
 
-/** The Clean skin's home: the 360° character is the hero, with instance selection and Play
- * directly below it. Everything else lives in the utility rails and their destinations. The Premium
- * skin renders [ClassicHomeDashboard] instead - see [HomeScreen]. */
+/** Character-focused alternative to the Dashboard. It keeps the real Minecraft skin preview,
+ * instance selection and launch action; the page layout is chosen in Launcher settings. */
 @Composable
 private fun HomeCharacterStage(
     selected: AstraForgeInstance?,
@@ -322,9 +283,7 @@ private fun HomeCharacterStage(
     val versionLabel = remember(selected, vanilla) {
         selected?.let { instanceVersionLabel(it.versionId, vanilla) } ?: "Choose a Minecraft instance"
     }
-    // Premium UI is the older, heavier skin - wide glass stage, pill buttons, generous padding.
-    // Clean UI is the newer flat one: the same controls, tighter rows, smaller stage. Reading the
-    // preference as Compose state is what makes the switch take effect on the spot.
+    // The Character layout keeps its tighter controls around the same account and instance actions.
     val clean = AstraForgePreferences.uiStyle == AstraForgeLauncherUiStyle.CLEAN
     val stageGap by animateDpAsState(if (clean) AstraForgeSpacing.xs else AstraForgeSpacing.sm, label = "stageGap")
     val stagePadding by animateDpAsState(if (clean) AstraForgeSpacing.xs else AstraForgeSpacing.smPlus, label = "stagePadding")
@@ -337,20 +296,25 @@ private fun HomeCharacterStage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(stageGap)
     ) {
-        AstraForgeUiStyleSwitch(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = stagePadding, vertical = AstraForgeSpacing.xxs)
-        )
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = stagePadding, vertical = AstraForgeSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(if (clean) "CHARACTER" else "YOUR CHARACTER", color = AstraForgeSurface.textSecondary,
                     fontSize = if (clean) 9.sp else 10.sp,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
                 Text(account?.username ?: "AstraForge", color = AstraForgeSurface.textPrimary,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            IconButton(onClick = actions.socials, modifier = Modifier.size(36.dp)) {
+                Icon(painterResource(R.drawable.astraforge_ic_people), contentDescription = "Open Socials",
+                    tint = AstraForgeSurface.textSecondary, modifier = Modifier.size(19.dp))
+            }
+            IconButton(onClick = actions.settings, modifier = Modifier.size(36.dp)) {
+                Icon(painterResource(R.drawable.astraforge_ic_settings_filled), contentDescription = stringResource(R.string.astraforge_nav_settings),
+                    tint = AstraForgeSurface.textSecondary, modifier = Modifier.size(19.dp))
             }
             Surface(
                 onClick = actions.accounts,
@@ -474,226 +438,9 @@ private fun HomeCharacterStage(
     }
 }
 
-/**
- * The docked right-hand Quick Play card of [ClassicHomeDashboard]: the selected instance, live
- * version label, instance picker and real launch action. The 3D skin stage remains available in
- * [HomeCharacterStage].
- */
-@Composable
-private fun ActionMenuCard(
-    selected: AstraForgeInstance?,
-    instances: List<AstraForgeInstance>,
-    actions: HomeActions,
-    modifier: Modifier = Modifier
-) {
-    val accent = AstraForgeThemeManager.currentAccent()
-    val vanilla = stringResource(R.string.astraforge_home_vanilla)
-    var showInstanceMenu by remember { mutableStateOf(false) }
-
-    // The loader and the version of the game: "Fabric 1.16.5". The loader's own version
-    // ("0.16.10") is not what the player picked and does not belong on the card.
-    val versionSubtitle = remember(selected, vanilla) {
-        when {
-            selected == null -> "Select Instance"
-            loaderLabel(selected.versionId, vanilla) == vanilla ->
-                "Minecraft ${GameDownloadTarget.minecraftVersionIn(selected.versionId) ?: selected.versionId}"
-            else -> instanceVersionLabel(selected.versionId, vanilla)
-        }
-    }
-
-    Surface(
-        modifier = modifier.liquidGlass(shape = RoundedCornerShape(AstraForgeRadii.card), strength = 0.75f),
-        shape = RoundedCornerShape(AstraForgeRadii.card),
-        color = AstraForgeSurface.panel,
-        border = BorderStroke(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(AstraForgeSpacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.astraforge_ic_play_arrow_filled),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Text(
-                        text = "Quick Play",
-                        color = AstraForgeSurface.textPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                AstraForgeImageWell(
-                    image = selected?.icon,
-                    fallback = R.drawable.astraforge_ic_videogame_asset_outlined,
-                    size = 76.dp,
-                    radius = AstraForgeRadii.card
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = selected?.name ?: "No instance selected",
-                        color = AstraForgeSurface.textPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = versionSubtitle,
-                        color = accent,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)
-            ) {
-                // Compact 2-line Instance Selector Pill (Mirai VersionsContent)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AstraForgeSpacing.smPlus)
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(AstraForgeRadii.cardSmall),
-                        color = AstraForgeSurface.panel,
-                        border = BorderStroke(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft),
-                        onClick = {
-                            if (instances.isNotEmpty()) showInstanceMenu = true else actions.library()
-                        }
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AstraForgeSpacing.smPlus, vertical = AstraForgeSpacing.smTight),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.xxs)
-                        ) {
-                            Text(
-                                text = selected?.name ?: stringResource(R.string.astraforge_home_no_active_world),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = versionSubtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = accent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    DropdownMenu(
-                        expanded = showInstanceMenu,
-                        onDismissRequest = { showInstanceMenu = false }
-                    ) {
-                        instances.forEach { instance ->
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)
-                                    ) {
-                                        AstraForgeImageWell(
-                                            image = instance.icon,
-                                            fallback = R.drawable.astraforge_ic_videogame_asset_outlined,
-                                            size = 24.dp,
-                                            radius = AstraForgeRadii.tiny
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(instance.name, fontWeight = FontWeight.Bold, maxLines = 1)
-                                            Text(instance.versionId, style = MaterialTheme.typography.labelSmall, color = AstraForgeSurface.textSecondary, maxLines = 1)
-                                        }
-                                    }
-                                },
-                                onClick = {
-                                    actions.select(instance)
-                                    showInstanceMenu = false
-                                }
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = "Manage All Instances...",
-                                    color = accent,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            },
-                            onClick = {
-                                showInstanceMenu = false
-                                actions.library()
-                            }
-                        )
-                    }
-                }
-
-                // Vibrant Pill PLAY Button (Mirai VersionsContent)
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AstraForgeSpacing.smPlus)
-                        .padding(bottom = AstraForgeSpacing.smPlus)
-                        .height(42.dp),
-                    shape = RoundedCornerShape(AstraForgeRadii.panel),
-                    color = accent,
-                    contentColor = AstraForgeSurface.onAccent,
-                    onClick = if (selected != null) actions.play else actions.create
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "PLAY",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = AstraForgeSurface.onAccent
-                        )
-                        Spacer(Modifier.width(AstraForgeSpacing.xs))
-                        Icon(
-                            painter = painterResource(R.drawable.astraforge_ic_play_arrow_filled),
-                            contentDescription = stringResource(R.string.astraforge_home_play),
-                            tint = AstraForgeSurface.onAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun WideHomeDashboard(
+    activity: FragmentActivity,
     selected: AstraForgeInstance?,
     recent: List<AstraForgeInstance>,
     count: Int,
@@ -702,51 +449,47 @@ private fun WideHomeDashboard(
     actions: HomeActions
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(bottom = AstraForgeSpacing.smPlus),
+        modifier = Modifier.fillMaxSize().padding(bottom = AstraForgeSpacing.smPlus),
         verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
     ) {
         HomeWelcomeHeader(selected, actions, Modifier.fillMaxWidth())
         SameVersionNudgeStrip(selected = selected, accent = accent, onOpenSocials = actions.socials)
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.57f),
+            modifier = Modifier.fillMaxWidth().weight(0.56f),
             horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
         ) {
-            // The hero banner is gone: the active world now opens the page, and everything that
-            // used to sit below it moves up into the space it took.
-            ActiveWorldPanel(selected, accent, actions, Modifier.weight(1.55f).fillMaxHeight())
-            Column(
-                modifier = Modifier
-                    .weight(0.85f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
-            ) {
-                TaskSummaryPanel(taskCount, accent, Modifier.height(74.dp))
-                QuickToolsPanel(accent, actions, Modifier.weight(1f), scrollable = true)
-            }
+            ActiveWorldPanel(
+                selected,
+                accent,
+                actions,
+                Modifier.weight(1.55f).fillMaxHeight().guideAnchor(AstraForgeGuideState.PLAY)
+            )
+            LatestReleasePanel(activity, accent, Modifier.weight(0.85f).fillMaxHeight())
         }
         QuickTiles(count, accent, actions, Modifier.fillMaxWidth().height(78.dp), scrollable = false)
-        Row(horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)) {
-            AstraForgeAccountHomeCard(accent, actions.astraforgeAccount, Modifier.weight(1f))
-            HomeDiscordCard(accent, actions.discord, Modifier.weight(1f))
-            HomeRepositoryCard(accent, actions.repository, Modifier.weight(1f))
-        }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.43f),
+            modifier = Modifier.fillMaxWidth().weight(0.44f),
             horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
         ) {
-            RecentWorldsPanel(recent, selected, accent, actions, Modifier.weight(1f).fillMaxHeight(), lazy = true)
+            RecentWorldsPanel(
+                recent, selected, accent, actions,
+                Modifier.weight(1.2f).fillMaxHeight(),
+                lazy = true
+            )
+            Column(
+                modifier = Modifier.weight(0.8f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
+            ) {
+                TaskSummaryPanel(taskCount, accent, Modifier.fillMaxWidth().height(68.dp))
+                QuickToolsPanel(accent, actions, Modifier.weight(1f).fillMaxWidth(), scrollable = true)
+            }
         }
     }
 }
 
 @Composable
 private fun CompactHomeDashboard(
+    activity: FragmentActivity,
     selected: AstraForgeInstance?,
     recent: List<AstraForgeInstance>,
     count: Int,
@@ -778,6 +521,7 @@ private fun CompactHomeDashboard(
             )
         }
         item { TaskSummaryPanel(taskCount, accent, Modifier.fillMaxWidth().height(74.dp)) }
+        item { LatestReleasePanel(activity, accent, Modifier.fillMaxWidth()) }
         item { RecentWorldsPanel(recent, selected, accent, actions, Modifier.fillMaxWidth(), lazy = false) }
         item { QuickToolsPanel(accent, actions, Modifier.fillMaxWidth(), scrollable = false) }
         item {
@@ -824,6 +568,22 @@ private fun HomeWelcomeHeader(selected: AstraForgeInstance?, actions: HomeAction
                 overflow = TextOverflow.Ellipsis
             )
         }
+        IconButton(onClick = actions.socials, modifier = Modifier.size(38.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.astraforge_ic_people),
+                contentDescription = "Open Socials",
+                tint = AstraForgeSurface.textSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        IconButton(onClick = actions.settings, modifier = Modifier.size(38.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.astraforge_ic_settings_filled),
+                contentDescription = stringResource(R.string.astraforge_nav_settings),
+                tint = AstraForgeSurface.textSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Surface(
             onClick = actions.accounts,
             shape = CircleShape,
@@ -836,6 +596,87 @@ private fun HomeWelcomeHeader(selected: AstraForgeInstance?, actions: HomeAction
                 size = 38.dp,
                 radius = 19.dp
             )
+        }
+    }
+}
+
+@Composable
+private fun LatestReleasePanel(activity: FragmentActivity, accent: Color, modifier: Modifier = Modifier) {
+    val release = LauncherUpdater.release
+    val phase = LauncherUpdater.phase.name
+    val releaseVersion = release?.version?.let { "${it.major}.${it.minor}.${it.patch}" }
+    val notesPreview = remember(release?.tag, release?.notes) {
+        release?.notes.orEmpty()
+            .lineSequence()
+            .map { it.trim().removePrefix("###").removePrefix("##").removePrefix("#").removePrefix("-").trim() }
+            .filter { it.isNotBlank() }
+            .take(4)
+            .joinToString(" · ")
+            .ifBlank { "No release notes were published for this version." }
+    }
+    val stateText = when {
+        release != null && phase == "AVAILABLE" -> "Update available"
+        release != null -> "Published release"
+        phase == "CHECKING" -> "Checking GitHub releases…"
+        phase == "ERROR" -> "Could not reach GitHub. Try again."
+        phase == "CURRENT" -> "No newer stable release found."
+        else -> "Release details will show after a successful check."
+    }
+    val shape = RoundedCornerShape(AstraForgeRadii.panel)
+    Surface(
+        modifier = modifier.liquidGlass(shape = shape, tint = accent, strength = 0.62f, elevation = AstraForgeMetrics.glassSubtleElevation),
+        shape = shape,
+        color = AstraForgeSurface.panel,
+        border = BorderStroke(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(AstraForgeSpacing.mdPlus),
+            verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)) {
+                Icon(painterResource(R.drawable.astraforge_ic_rocket_launch_filled), contentDescription = null,
+                    tint = accent, modifier = Modifier.size(18.dp))
+                Text("LATEST RELEASE", color = AstraForgeSurface.textPrimary, fontSize = 11.sp,
+                    letterSpacing = 1.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text(
+                text = releaseVersion?.let { "AstraForge Launcher v$it" } ?: "AstraForge Launcher",
+                color = AstraForgeSurface.textPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(stateText, color = if (phase == "ERROR") AstraForgeSurface.warning else accent,
+                fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = if (release != null) notesPreview else "Installed version: ${BuildConfig.VERSION_NAME}",
+                color = AstraForgeSurface.textSecondary,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                maxLines = 5,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)) {
+                Text(
+                    text = if (release == null) "CHECK GITHUB" else "VIEW RELEASE",
+                    color = accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(AstraForgeRadii.control))
+                        .clickable(role = Role.Button) {
+                            if (release == null) LauncherUpdater.check()
+                            else PojavNavigator.openUrl(activity, "https://github.com/AstraForge-Gaming-Studio/AstraForge-Launcher/releases/latest")
+                        }
+                        .padding(horizontal = AstraForgeSpacing.sm, vertical = AstraForgeSpacing.xs)
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { LauncherUpdater.check() }, modifier = Modifier.size(34.dp)) {
+                    Icon(painterResource(R.drawable.astraforge_ic_refresh), contentDescription = "Check for updates",
+                        tint = AstraForgeSurface.textSecondary, modifier = Modifier.size(17.dp))
+                }
+            }
         }
     }
 }
@@ -922,8 +763,7 @@ private fun AstraForgeAccountHomeCard(accent: Color, onClick: () -> Unit, modifi
 
 @Composable
 private fun QuickTiles(count: Int, accent: Color, actions: HomeActions, modifier: Modifier, scrollable: Boolean) {
-    val rowModifier = if (scrollable) modifier.horizontalScroll(rememberScrollState()) else modifier
-    // The Socials tile tells you who is around without opening anything.
+    // The Socials tile reports only live friends/invites supplied by the backend.
     val socialContext = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
         net.kdt.pojavlaunch.astraforge.social.SocialBackend.attach(socialContext)
@@ -942,27 +782,40 @@ private fun QuickTiles(count: Int, accent: Color, actions: HomeActions, modifier
         waiting > 0 -> "$waiting unread / invite${if (waiting == 1) "" else "s"}"
         else -> stringResource(R.string.astraforge_home_quick_socials_sub)
     }
-    Row(modifier = rowModifier, horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)) {
-        val tiles = listOf(
-            // The card that used to open the instance creator now opens Socials: creating an
-            // instance lives on the rail's + button and in the library, where it is not competing
-            // with the one thing the launcher can do that no other launcher can.
-            Triple(R.drawable.astraforge_ic_people, stringResource(R.string.astraforge_home_quick_socials) to socialSubtitle, accent to actions.socials),
-            Triple(R.drawable.astraforge_ic_search, stringResource(R.string.astraforge_home_quick_explore) to stringResource(R.string.astraforge_home_quick_explore_sub), AstraForgeSurface.glassBlue to actions.explore),
-            Triple(R.drawable.astraforge_ic_dashboard_filled, stringResource(R.string.astraforge_home_quick_library) to stringResource(R.string.astraforge_home_quick_library_sub, count), AstraForgeSurface.glassViolet to actions.library),
-            Triple(R.drawable.astraforge_ic_folder_outlined, stringResource(R.string.astraforge_home_quick_files) to stringResource(R.string.astraforge_home_quick_files_sub), AstraForgeSurface.glassRose to actions.fileManager)
-        )
-        tiles.forEach { (icon, texts, style) ->
-            QuickActionTile(
-                iconRes = icon,
-                title = texts.first,
-                subtitle = texts.second,
-                accent = style.first,
-                onClick = style.second,
-                modifier = if (scrollable) Modifier.width(198.dp).height(78.dp) else Modifier.weight(1f).fillMaxHeight()
-            )
+    val tiles = listOf(
+        Triple(R.drawable.astraforge_ic_people, stringResource(R.string.astraforge_home_quick_socials) to socialSubtitle, accent to actions.socials),
+        Triple(R.drawable.astraforge_ic_search, stringResource(R.string.astraforge_home_quick_explore) to stringResource(R.string.astraforge_home_quick_explore_sub), AstraForgeSurface.glassBlue to actions.explore),
+        Triple(R.drawable.astraforge_ic_dashboard_filled, stringResource(R.string.astraforge_home_quick_library) to stringResource(R.string.astraforge_home_quick_library_sub, count), AstraForgeSurface.glassViolet to actions.library),
+        Triple(R.drawable.astraforge_ic_folder_outlined, stringResource(R.string.astraforge_home_quick_files) to stringResource(R.string.astraforge_home_quick_files_sub), AstraForgeSurface.glassRose to actions.fileManager)
+    )
+    if (scrollable) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)) {
+            tiles.chunked(2).forEach { rowTiles ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)) {
+                    rowTiles.forEach { tile -> QuickActionTile(tile, Modifier.weight(1f).height(78.dp)) }
+                }
+            }
+        }
+    } else {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)) {
+            tiles.forEach { tile -> QuickActionTile(tile, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
+}
+
+@Composable
+private fun QuickActionTile(
+    tile: Triple<Int, Pair<String, String>, Pair<Color, () -> Unit>>,
+    modifier: Modifier
+) {
+    QuickActionTile(
+        iconRes = tile.first,
+        title = tile.second.first,
+        subtitle = tile.second.second,
+        accent = tile.third.first,
+        onClick = tile.third.second,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -998,12 +851,12 @@ private fun ActiveWorldPanel(selected: AstraForgeInstance?, accent: Color, actio
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
             ) {
-                AstraForgeImageWell(image = selected?.icon, fallback = R.drawable.astraforge_ic_videogame_asset_outlined, size = 58.dp, radius = AstraForgeRadii.card)
+                AstraForgeImageWell(image = selected?.icon, fallback = R.drawable.astraforge_ic_videogame_asset_outlined, size = 68.dp, radius = AstraForgeRadii.card)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.xs)) {
                     Text(
                         text = selected?.name ?: stringResource(R.string.astraforge_home_no_active_world),
                         color = Color.White,
-                        fontSize = 15.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1052,6 +905,17 @@ private fun ActiveWorldPanel(selected: AstraForgeInstance?, accent: Color, actio
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.height(40.dp),
+                    shape = CircleShape,
+                    color = AstraForgeSurface.panelTrack,
+                    border = BorderStroke(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft),
+                    onClick = actions.library
+                ) {
+                    Box(Modifier.padding(horizontal = AstraForgeSpacing.md), contentAlignment = Alignment.Center) {
+                        Text("BROWSE", color = AstraForgeSurface.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
                 }
                 IconButton(
@@ -1315,51 +1179,6 @@ private fun SameVersionNudgeStrip(
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(15.dp)
-            )
-        }
-    }
-}
-
-
-/**
- * A live switch between the data-rich Dashboard layout and the Character-focused home layout.
- * It is deliberately available from both layouts and changes Compose state immediately, without
- * a confirmation step or launcher restart.
- */
-@Composable
-private fun AstraForgeUiStyleSwitch(modifier: Modifier = Modifier) {
-    val selected = AstraForgePreferences.uiStyle
-    val accent = AstraForgeThemeManager.currentAccent()
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(AstraForgeSurface.panel.copy(alpha = 0.45f))
-            .border(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft, RoundedCornerShape(999.dp))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AstraForgeLauncherUiStyle.values().forEach { style ->
-            val active = style == selected
-            // Animated on alpha rather than on the color itself: this Compose build has no colour
-            // animator here, and a fading fill reads the same while sliding into place.
-            val pillAlpha by animateFloatAsState(
-                if (active) 1f else 0f,
-                animationSpec = tween(260, easing = FastOutSlowInEasing),
-                label = "uiStylePill"
-            )
-            Text(
-                text = style.label,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(accent.copy(alpha = 0.28f * pillAlpha))
-                    .clickable { AstraForgePreferences.saveUiStyle(style) }
-                    .padding(vertical = 7.dp),
-                color = if (active) AstraForgeSurface.textPrimary else AstraForgeSurface.textSecondary,
-                fontSize = 11.sp,
-                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }

@@ -280,7 +280,7 @@ fun AstraForgeLauncherScreen(activity: FragmentActivity) {
                 }
                 // Keep Home's utility shortcuts pinned to the launcher shell so they remain
                 // available while any destination from this rail is open.
-                if (!desktopDrawer || section == LauncherSection.SOCIALS) {
+                if ((!desktopDrawer && section != LauncherSection.HOME) || section == LauncherSection.SOCIALS) {
                     AstraForgeHomeUtilityRail(
                         selectedSection = section,
                         onNavigate = navigate,
