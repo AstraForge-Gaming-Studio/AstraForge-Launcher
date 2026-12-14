@@ -93,7 +93,7 @@ object AstraForgePreferences {
     /** Attach modpack art, clickable info URLs, and action buttons to Discord Rich Presence cards. */
     const val KEY_DISCORD_CLICKABLE_LINKS = "astraforgeDiscordClickableLinks"
 
-    const val DEFAULT_CUSTOM_COLOR = 0xFF8DEFE0.toInt()
+    const val DEFAULT_CUSTOM_COLOR = 0xFF8C44F5.toInt()
     const val DEFAULT_BACKGROUND_OPACITY = 60
 
     /**
@@ -106,7 +106,7 @@ object AstraForgePreferences {
     const val KEY_LAYOUT_TRANSPARENCY = "layoutTransparency"
     const val DEFAULT_LAYOUT_TRANSPARENCY = 100
     const val DEFAULT_ANIMATE_SPEED = 3
-    const val DEFAULT_WALLPAPER = "wp_01_lush_caves"
+    const val DEFAULT_WALLPAPER = "wp_22_amethyst_geode"
     /** Mirai AllSettings.logBufferFlushInterval default. */
     const val DEFAULT_LOG_BUFFER_FLUSH_INTERVAL = 200
 

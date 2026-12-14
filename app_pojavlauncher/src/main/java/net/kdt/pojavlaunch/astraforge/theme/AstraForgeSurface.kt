@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import net.kdt.pojavlaunch.astraforge.bridge.AstraForgePreferences
 
 object AstraForgeSurface {
-    val canvas = Color(0xFF07131D)
+    val canvas = Color(0xFF080916)
 
     /**
      * Scales the alpha of a surface colour by the "Layout transparency" setting.
@@ -52,23 +52,23 @@ object AstraForgeSurface {
     // Plain getters, not @Composable ones, so they stay readable outside composition too. They still
     // pick up the slider live: [glass] reads a snapshot-backed preference, and any read of that
     // during composition subscribes the caller to its changes.
-    val panel: Color get() = glass(Color(0x66343839))
-    val panelRaised: Color get() = glass(Color(0x80515858))
-    val panelTrack: Color get() = glass(Color(0x604A5050))
-    val panelGlassTint: Color get() = glass(Color(0x3D596362))
-    val border = Color(0x78F2F7F5)
-    val borderSoft = Color(0x48F2F7F5)
-    val borderHighlight = Color(0xDDF5FFFA)
-    val glassTint = Color(0xFF7A8582)
-    val glassBlue = Color(0xFF91E9FF)
-    val glassViolet = Color(0xFFB7A9FF)
-    val glassRose = Color(0xFFF3A9D9)
-    val auroraCyan = Color(0xFF37DCEC)
-    val auroraViolet = Color(0xFF7A71F5)
-    val glassShadow = Color(0x66000610)
+    val panel: Color get() = glass(Color(0xCC111326))
+    val panelRaised: Color get() = glass(Color(0xE01B1B35))
+    val panelTrack: Color get() = glass(Color(0xA51A1A34))
+    val panelGlassTint: Color get() = glass(Color(0x5C62518A))
+    val border = Color(0x725F5A83)
+    val borderSoft = Color(0x485F5A83)
+    val borderHighlight = Color(0xDDE4D9FF)
+    val glassTint = Color(0xFF7650B8)
+    val glassBlue = Color(0xFF8BA6FF)
+    val glassViolet = Color(0xFFB68BFF)
+    val glassRose = Color(0xFFF39BD7)
+    val auroraCyan = Color(0xFF42D8E8)
+    val auroraViolet = Color(0xFF965BFF)
+    val glassShadow = Color(0x99030012)
 
     /** Static fallback used to define the built-in AstraForge palette and wallpaper presets. */
-    val accentDefault = Color(0xFF8DEFE0)
+    val accentDefault = Color(0xFF8C44F5)
 
     /** Current launcher accent; UI controls use this instead of a baked-in color. */
     val accent: Color
@@ -77,16 +77,16 @@ object AstraForgeSurface {
         @Composable get() = accent
     val onAction: Color
         @Composable get() = onAccent
-    val accentSecondary = Color(0xFFC1B5FF)
-    val accentGlow = Color(0x668DEFE0)
-    val accentContainerDefault = Color(0x5539C8C1)
+    val accentSecondary = Color(0xFFC9B3FF)
+    val accentGlow = Color(0x668C44F5)
+    val accentContainerDefault = Color(0x665B35A0)
     val accentContainer: Color
         @Composable get() = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.33f)
-    val onAccentDefault = Color(0xFF06201D)
+    val onAccentDefault = Color.White
     val onAccent: Color
         @Composable get() = MaterialTheme.colorScheme.onPrimary
-    val onAccentContainer = Color(0xFFBDFAF3)
-    val accentLight = Color(0xFF006D73)
+    val onAccentContainer = Color(0xFFE9DCFF)
+    val accentLight = Color(0xFF8052D6)
     val lightPanel = Color(0xFFFCFEFF)
     val lightTextPrimary = Color(0xFF14212B)
     val errorDarkContainer = Color(0xFF7A2635)
@@ -96,9 +96,9 @@ object AstraForgeSurface {
     val curseForgeBrand = Color(0xFFF16436)
     val shadowSoft = Color(0x3A000000)
     val scrimSoft = Color(0x33000000)
-    val textPrimary = Color(0xFFF1F6FA)
-    val textSecondary = Color(0xFFC8D1CF)
-    val textMuted = Color(0xFF7D909D)
+    val textPrimary = Color(0xFFF5F2FF)
+    val textSecondary = Color(0xFFC4C1D4)
+    val textMuted = Color(0xFF89869E)
     val success = Color(0xFF73E5B0)
     val warning = Color(0xFFFFC777)
     val danger = Color(0xFFFF7189)
@@ -160,13 +160,13 @@ object AstraForgeRadii {
     val compact: Dp = 8.dp
     val controlSmall: Dp = 10.dp
     val control: Dp = 12.dp
-    val cardSmall: Dp = 16.dp
-    val card: Dp = 18.dp
-    val cardLarge: Dp = 20.dp
-    val panelSmall: Dp = 22.dp
-    val panel: Dp = 24.dp
-    val dialog: Dp = 28.dp
-    val hero: Dp = 32.dp
+    val cardSmall: Dp = 14.dp
+    val card: Dp = 16.dp
+    val cardLarge: Dp = 18.dp
+    val panelSmall: Dp = 18.dp
+    val panel: Dp = 20.dp
+    val dialog: Dp = 24.dp
+    val hero: Dp = 26.dp
     val pill: Dp = 50.dp
 }
 

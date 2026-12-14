@@ -48,8 +48,8 @@ check('KEY_LAYOUT_TRANSPARENCY = "layoutTransparency"' in prefs
 # 2. The glass colours must be derived from it, or the slider would do nothing.
 check('private fun glass(base: Color): Color' in surface,
       "surface colours must be derived through one helper")
-for name, argb in (("panel", "0x66343839"), ("panelRaised", "0x80515858"),
-                   ("panelTrack", "0x604A5050"), ("panelGlassTint", "0x3D596362")):
+for name, argb in (("panel", "0xCC111326"), ("panelRaised", "0xE01B1B35"),
+                   ("panelTrack", "0xA51A1A34"), ("panelGlassTint", "0x5C62518A")):
     check(f'val {name}: Color get() = glass(Color({argb}))' in surface,
           f"AstraForgeSurface.{name} must go through glass(), not stay a fixed colour")
 check('AstraForgePreferences.layoutTransparency' in surface,

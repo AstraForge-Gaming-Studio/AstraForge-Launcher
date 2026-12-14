@@ -38,8 +38,8 @@ assert '.bringFocusedItemIntoView()' in nav
 assert '.bringFocusedItemIntoView()' in game_menu and '.bringFocusedItemIntoView()' in client_components
 assert 'drawOutline(outline = outline, brush = sheen)' in glass
 assert 'drawOutline(outline = outline, brush = rim' in glass
-assert 'val accentDefault = Color(0xFF8DEFE0)' in surfaces # The old AstraForge accent stays intact.
+assert 'val accentDefault = Color(0xFF8C44F5)' in surfaces # Dark purple dashboard accent.
 assert (main / 'assets/wallpapers/astraforge_twilight.jpg').is_file() # Keep previously chosen wallpaper valid.
 assert 'astraforge_twilight' in (main / 'java/net/kdt/pojavlaunch/astraforge/theme/AstraForgeThemeManager.kt').read_text()
-assert 'DEFAULT_WALLPAPER = "wp_01_lush_caves"' in (main / 'java/net/kdt/pojavlaunch/astraforge/bridge/AstraForgePreferences.kt').read_text()
+assert 'DEFAULT_WALLPAPER = "wp_22_amethyst_geode"' in (main / 'java/net/kdt/pojavlaunch/astraforge/bridge/AstraForgePreferences.kt').read_text()
 print('Original AstraForge navigation, live actions and improved glass: smoke checks passed')

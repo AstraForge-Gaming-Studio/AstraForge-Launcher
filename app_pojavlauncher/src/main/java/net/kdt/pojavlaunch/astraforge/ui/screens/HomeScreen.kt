@@ -32,7 +32,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -169,6 +167,8 @@ private class HomeActions(
     val logs: () -> Unit,
     val accounts: () -> Unit,
     val astraforgeAccount: () -> Unit,
+    val repository: () -> Unit,
+    val discord: () -> Unit,
     val quickTools: () -> Unit,
     val instanceSelector: () -> Unit
 )
@@ -208,15 +208,16 @@ fun HomeScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) 
         logs = { navigate(LauncherSection.LOGS) },
         accounts = { navigate(LauncherSection.ACCOUNTS) },
         astraforgeAccount = { AstraForgeNav.navigate(LauncherSection.ASTRAFORGE_ACCOUNT) },
+        repository = { PojavNavigator.openUrl(activity, "https://github.com/AstraForge-Gaming-Studio/AstraForge-Launcher") },
+        discord = { PojavNavigator.openDiscord(activity) },
         quickTools = { navigate(LauncherSection.QUICK_TOOLS) },
         instanceSelector = { navigate(LauncherSection.INSTANCE_SELECTOR) }
     )
 
-    // "The old UI" is this dashboard, and it is a different composition rather than the same one
-    // with different padding: the utility tiles under YOUR SPACE, the active-world card, tasks and
-    // recent worlds below them, and the docked 3D skin card with its own PLAY on the right. The
-    // character stage that replaced it is the Clean skin. Reading the preference as Compose state is
-    // what makes the switch repaint the home page on the spot, with no restart.
+    // The Dashboard composition emphasizes real launcher state (selected/recent instances,
+    // current tasks and linked destinations) plus a dedicated Quick Play card on wide screens.
+    // Character layout stays available as an alternative. Reading this preference as Compose state
+    // keeps the switch instant and preserves the player's selection without a restart.
     if (AstraForgePreferences.uiStyle == AstraForgeLauncherUiStyle.PREMIUM) {
         val accent = AstraForgeThemeManager.currentAccent()
         val taskCount = PojavTaskBridge.taskCount
@@ -252,10 +253,10 @@ fun HomeScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) 
 }
 
 /**
- * Home as it was before the character stage became the hero: Mirai's LauncherScreen split, the
- * content dashboard on the left (weight 7.4f) and the docked 3D skin [ActionMenuCard] on the right
- * (weight 2.6f) whenever the window is 500.dp wide or more. Inside the dashboard, landscape and at
- * least 720.dp wide gets [WideHomeDashboard]; anything smaller scrolls as [CompactHomeDashboard].
+ * Responsive Dashboard layout: real launcher content on the left (weight 7.4f) and a docked
+ * Quick Play card on the right (weight 2.6f) whenever the window is 500.dp wide or more. The
+ * Character layout still provides the rotatable 3D skin preview. At 720.dp landscape width the
+ * dashboard uses [WideHomeDashboard]; smaller windows scroll as [CompactHomeDashboard].
  */
 @Composable
 private fun ClassicHomeDashboard(
@@ -474,8 +475,9 @@ private fun HomeCharacterStage(
 }
 
 /**
- * The docked right-hand card of [ClassicHomeDashboard]: the 3D rotatable skin stage, an instance
- * menu and the PLAY button. [HomeCharacterStage] is the other skin's take on the same controls.
+ * The docked right-hand Quick Play card of [ClassicHomeDashboard]: the selected instance, live
+ * version label, instance picker and real launch action. The 3D skin stage remains available in
+ * [HomeCharacterStage].
  */
 @Composable
 private fun ActionMenuCard(
@@ -484,13 +486,8 @@ private fun ActionMenuCard(
     actions: HomeActions,
     modifier: Modifier = Modifier
 ) {
-    val account = PojavAccountBridge.current
     val accent = AstraForgeThemeManager.currentAccent()
     val vanilla = stringResource(R.string.astraforge_home_vanilla)
-    var dollAzimuth by remember(account?.username) { mutableFloatStateOf(28f) }
-    val flingScope = rememberCoroutineScope()
-    val dollVelocityTracker = remember(account?.username) { VelocityTracker() }
-    var dollFlingJob by remember(account?.username) { mutableStateOf<Job?>(null) }
     var showInstanceMenu by remember { mutableStateOf(false) }
 
     // The loader and the version of the game: "Fabric 1.16.5". The loader's own version
@@ -515,80 +512,54 @@ private fun ActionMenuCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // 3D Skin & Cape Stage on Dark Pedestal (Mirai LauncherScreen ActionMenuCardContent)
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(top = AstraForgeSpacing.smCompact, start = AstraForgeSpacing.sm, end = AstraForgeSpacing.sm)
-                    .clip(RoundedCornerShape(AstraForgeRadii.control))
-                    .pointerInput(actions) {
-                        detectTapGestures(onTap = { actions.accounts() })
-                    }
-                    .pointerInput(account?.username) {
-                        detectHorizontalDragGestures(
-                            onDragStart = {
-                                dollFlingJob?.cancel()
-                                dollFlingJob = null
-                                dollVelocityTracker.resetTracking()
-                            },
-                            onDragEnd = {
-                                val releaseVelocity = -dollVelocityTracker.calculateVelocity().x * DOLL_DRAG_DEG_PER_PX
-                                dollFlingJob?.cancel()
-                                if (abs(releaseVelocity) < DOLL_FLING_MIN_VELOCITY) {
-                                    dollFlingJob = null
-                                    return@detectHorizontalDragGestures
-                                }
-                                dollFlingJob = flingScope.launch {
-                                    var velocity = releaseVelocity
-                                    var lastFrame = withFrameNanos { it }
-                                    while (abs(velocity) > DOLL_FLING_STOP_VELOCITY) {
-                                        ensureActive()
-                                        val now = withFrameNanos { it }
-                                        val dt = ((now - lastFrame) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                                        lastFrame = now
-                                        dollAzimuth = (dollAzimuth + velocity * dt).mod(360f)
-                                        velocity *= exp(-DOLL_FLING_FRICTION * dt)
-                                    }
-                                    dollFlingJob = null
-                                }
-                            },
-                            onDragCancel = {
-                                dollFlingJob?.cancel()
-                                dollFlingJob = null
-                            },
-                            onHorizontalDrag = { change, dragAmount ->
-                                dollVelocityTracker.addPosition(change.uptimeMillis, change.position)
-                                dollAzimuth = (dollAzimuth - dragAmount * DOLL_DRAG_DEG_PER_PX).mod(360f)
-                            }
-                        )
-                    },
-                contentAlignment = Alignment.Center
+                    .padding(AstraForgeSpacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly
             ) {
-                AstraForgeSkinPreview3D(
-                    account = account,
-                    azimuth = dollAzimuth.roundToInt(),
-                    interactionEnabled = false,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = AstraForgeSpacing.mdPlus)
-                )
-
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .offset(y = (-4).dp),
-                    shape = RoundedCornerShape(AstraForgeRadii.compact),
-                    color = AstraForgeSurface.canvas,
-                    border = BorderStroke(AstraForgeSpacing.hairline, accent.copy(alpha = 0.45f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)
                 ) {
+                    Icon(
+                        painter = painterResource(R.drawable.astraforge_ic_play_arrow_filled),
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(19.dp)
+                    )
                     Text(
-                        text = account?.username ?: "+ Add Account",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Quick Play",
+                        color = AstraForgeSurface.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+                AstraForgeImageWell(
+                    image = selected?.icon,
+                    fallback = R.drawable.astraforge_ic_videogame_asset_outlined,
+                    size = 76.dp,
+                    radius = AstraForgeRadii.card
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = selected?.name ?: "No instance selected",
+                        color = AstraForgeSurface.textPrimary,
                         fontWeight = FontWeight.Bold,
-                        color = if (account != null) Color.White else accent,
+                        fontSize = 14.sp,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = AstraForgeSpacing.smPlus, vertical = AstraForgeSpacing.tiny)
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = versionSubtitle,
+                        color = accent,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -736,6 +707,7 @@ private fun WideHomeDashboard(
             .padding(bottom = AstraForgeSpacing.smPlus),
         verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
     ) {
+        HomeWelcomeHeader(selected, actions, Modifier.fillMaxWidth())
         SameVersionNudgeStrip(selected = selected, accent = accent, onOpenSocials = actions.socials)
         Row(
             modifier = Modifier
@@ -757,7 +729,11 @@ private fun WideHomeDashboard(
             }
         }
         QuickTiles(count, accent, actions, Modifier.fillMaxWidth().height(78.dp), scrollable = false)
-        AstraForgeAccountHomeCard(accent, actions.astraforgeAccount)
+        Row(horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)) {
+            AstraForgeAccountHomeCard(accent, actions.astraforgeAccount, Modifier.weight(1f))
+            HomeDiscordCard(accent, actions.discord, Modifier.weight(1f))
+            HomeRepositoryCard(accent, actions.repository, Modifier.weight(1f))
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -785,6 +761,7 @@ private fun CompactHomeDashboard(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)) {
+                HomeWelcomeHeader(selected, actions, Modifier.fillMaxWidth())
                 SameVersionNudgeStrip(selected = selected, accent = accent, onOpenSocials = actions.socials)
                 HomeSectionLabel(stringResource(R.string.astraforge_home_your_space), null)
                 QuickTiles(count, accent, actions, Modifier.fillMaxWidth(), scrollable = true)
@@ -803,15 +780,127 @@ private fun CompactHomeDashboard(
         item { TaskSummaryPanel(taskCount, accent, Modifier.fillMaxWidth().height(74.dp)) }
         item { RecentWorldsPanel(recent, selected, accent, actions, Modifier.fillMaxWidth(), lazy = false) }
         item { QuickToolsPanel(accent, actions, Modifier.fillMaxWidth(), scrollable = false) }
-        item { AstraForgeAccountHomeCard(accent, actions.astraforgeAccount) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(AstraForgeSpacing.sm)) {
+                AstraForgeAccountHomeCard(accent, actions.astraforgeAccount)
+                HomeDiscordCard(accent, actions.discord, Modifier.fillMaxWidth())
+                HomeRepositoryCard(accent, actions.repository, Modifier.fillMaxWidth())
+            }
+        }
     }
 }
 
 @Composable
-private fun AstraForgeAccountHomeCard(accent: Color, onClick: () -> Unit) {
+private fun HomeWelcomeHeader(selected: AstraForgeInstance?, actions: HomeActions, modifier: Modifier = Modifier) {
+    val account = PojavAccountBridge.current
+    val vanilla = stringResource(R.string.astraforge_home_vanilla)
+    val subtitle = selected?.let { "${it.name} · ${instanceVersionLabel(it.versionId, vanilla)}" }
+        ?: "Select or create an instance to get started"
+    Row(
+        modifier = modifier.padding(horizontal = AstraForgeSpacing.xs, vertical = AstraForgeSpacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AstraForgeSpacing.smPlus)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_astraforge_mark),
+            contentDescription = "AstraForge Launcher",
+            tint = Color.Unspecified,
+            modifier = Modifier.size(34.dp)
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = account?.username?.let { "Welcome back, $it" } ?: "Welcome to AstraForge",
+                color = AstraForgeSurface.textPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                color = AstraForgeSurface.textSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Surface(
+            onClick = actions.accounts,
+            shape = CircleShape,
+            color = AstraForgeSurface.panelRaised,
+            border = BorderStroke(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft)
+        ) {
+            AstraForgeImageWell(
+                image = account?.face,
+                fallback = R.drawable.astraforge_ic_person_outlined,
+                size = 38.dp,
+                radius = 19.dp
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeRepositoryCard(accent: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(AstraForgeRadii.card),
+        color = AstraForgeSurface.panelRaised,
+        border = BorderStroke(AstraForgeSpacing.hairline, AstraForgeSurface.borderSoft)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.astraforge_ic_github),
+                contentDescription = null,
+                tint = AstraForgeSurface.textPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(Modifier.weight(1f)) {
+                Text("AstraForge on GitHub", color = AstraForgeSurface.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Repository & releases", color = AstraForgeSurface.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text("↗", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun HomeDiscordCard(accent: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(AstraForgeRadii.card),
+        color = AstraForgeSurface.panelRaised,
+        border = BorderStroke(AstraForgeSpacing.hairline, accent.copy(alpha = 0.42f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_discord),
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(Modifier.weight(1f)) {
+                Text("AstraForge Discord", color = AstraForgeSurface.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Join the community", color = AstraForgeSurface.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text("↗", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun AstraForgeAccountHomeCard(accent: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val signedIn = net.kdt.pojavlaunch.astraforge.social.SocialBackend.signedIn
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(AstraForgeRadii.card),
         color = AstraForgeSurface.panelRaised,
         border = BorderStroke(AstraForgeSpacing.hairline, accent.copy(alpha = 0.5f))
@@ -1233,12 +1322,9 @@ private fun SameVersionNudgeStrip(
 
 
 /**
- * The dashboard's own switch between the two launcher skins.
- *
- * It sits at the very top because that is where a player looks for "make this look like the other
- * one", and it is a pair of pills with a sliding highlight rather than a checkbox: pressing a name
- * and watching the page move into its new position is the whole point of the choice, and a
- * confirmation dialog or a restart would take that away.
+ * A live switch between the data-rich Dashboard layout and the Character-focused home layout.
+ * It is deliberately available from both layouts and changes Compose state immediately, without
+ * a confirmation step or launcher restart.
  */
 @Composable
 private fun AstraForgeUiStyleSwitch(modifier: Modifier = Modifier) {

@@ -170,8 +170,8 @@ check("the reserve never double-counts the system bars",
 
 print("9. the dashboard skin switches without a restart")
 astraforge_prefs = read(os.path.join(JAVA, "astraforge", "bridge"), "AstraForgePreferences.kt")
-check("two skins, named as the players named them",
-      'PREMIUM("Old UI (dashboard)")' in astraforge_prefs and 'CLEAN("New UI (hero)")' in astraforge_prefs)
+check("the dashboard and character home layouts are clearly named",
+      'PREMIUM("Dashboard")' in astraforge_prefs and 'CLEAN("Character")' in astraforge_prefs)
 check("the choice is persisted", 'putString(KEY_UI_STYLE, value.name)' in astraforge_prefs)
 check("the choice is Compose state, so no restart is needed",
       "var uiStyle by mutableStateOf" in astraforge_prefs)
@@ -180,15 +180,14 @@ check("the switch sits at the top of the dashboard", "AstraForgeUiStyleSwitch" i
 check("the two layouts animate into position",
       "animateDpAsState" in home and "animateFloatAsState" in home)
 check("the pills move with a sliding highlight", 'label = "uiStylePill"' in home)
-# "The old UI" is a layout, not a colour scheme: the dashboard the players screenshotted put the
-# utility tiles and the active-world card on the left and the docked 3D skin card on the right. If
-# the switch only changed padding, picking "old UI" would show them a different launcher.
+# Dashboard is a separate composition: it puts real launcher actions and instances beside the
+# Quick Play card. Keep it distinct from the optional Character-focused layout.
 classic_block = home[home.index("if (AstraForgePreferences.uiStyle == AstraForgeLauncherUiStyle.PREMIUM)"):]
 classic_block = classic_block[:classic_block.index("} else {")]
-check("the old skin is its own composition", "ClassicHomeDashboard(" in classic_block)
-check("the old skin keeps the switch, so it is never a dead end",
+check("dashboard layout is its own composition", "ClassicHomeDashboard(" in classic_block)
+check("dashboard keeps the switch, so character layout is always reachable",
       "AstraForgeUiStyleSwitch" in classic_block)
-check("the dashboard and the docked skin card are both drawn",
+check("the dashboard and Quick Play card are both drawn",
       "WideHomeDashboard(" in home and "CompactHomeDashboard(" in home
       and "ActionMenuCard(" in home[home.index("private fun ClassicHomeDashboard"):])
 check("the split matches the layout the screenshot showed",
