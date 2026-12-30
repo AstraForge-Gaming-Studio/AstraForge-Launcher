@@ -113,7 +113,7 @@ data class ThemeData(
                     context.getSharedPreferences("theme", Context.MODE_PRIVATE)
                         .contains("theme_color")
             // Older installations may have persisted false only because it was the
-            // old default. The launcher no longer exposes that toggle, so start each
+            // old default. Launcher settings no longer expose that toggle, so start each
             // session with fullscreen enabled while retaining the other preferences.
             val effective = (if (migrated) migrateFromSharedPreferences(context) else pref)
                 .copy(fullscreen = true)

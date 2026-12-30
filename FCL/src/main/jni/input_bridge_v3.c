@@ -34,6 +34,10 @@
 #define EVENT_TYPE_MOUSE_BUTTON 1006
 #define EVENT_TYPE_SCROLL 1007
 
+/* Keep double scroll offsets beside the integer event payload. This preserves
+ * fractional trackpad deltas without changing GLFWInputEvent's shared layout. */
+static double scrollOffsets[EVENT_WINDOW_SIZE][2];
+
 static void registerFunctions(JNIEnv *env);
 
 JNIEXPORT jboolean JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeNotifyLauncher(JNIEnv* env, __attribute__((unused)) jclass clazz, jint type, jintArray action) {
@@ -200,7 +204,8 @@ void pojavPumpEvents(void *window) {
                 break;
             case EVENT_TYPE_SCROLL:
                 if (pojav_environ->GLFW_invoke_Scroll)
-                    pojav_environ->GLFW_invoke_Scroll(window, event.d1, event.d2);
+                    pojav_environ->GLFW_invoke_Scroll(window, scrollOffsets[index][0],
+                                                      scrollOffsets[index][1]);
                 break;
         }
 
@@ -311,8 +316,8 @@ void sendData(int type, int i1, int i2, int i3, int i4) {
     event->i2 = i2;
     event->i3 = i3;
     event->i4 = i4;
-    event->d1 = 0;
-    event->d2 = 0;
+    scrollOffsets[pojav_environ->inEventIndex][0] = 0;
+    scrollOffsets[pojav_environ->inEventIndex][1] = 0;
     commitEvent();
 }
 
@@ -323,8 +328,8 @@ static void sendScrollData(double xoffset, double yoffset) {
     event->i2 = 0;
     event->i3 = 0;
     event->i4 = 0;
-    event->d1 = xoffset;
-    event->d2 = yoffset;
+    scrollOffsets[pojav_environ->inEventIndex][0] = xoffset;
+    scrollOffsets[pojav_environ->inEventIndex][1] = yoffset;
     commitEvent();
 }
 

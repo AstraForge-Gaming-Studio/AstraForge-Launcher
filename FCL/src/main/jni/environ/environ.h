@@ -18,10 +18,6 @@ typedef struct {
     int i2;
     int i3;
     int i4;
-    // Scroll callbacks use double offsets. Keep them separate from the integer
-    // payload used by keyboard, mouse-button, and character events.
-    double d1;
-    double d2;
 } GLFWInputEvent;
 
 typedef void GLFW_invoke_Char_func(void* window, unsigned int codepoint);
