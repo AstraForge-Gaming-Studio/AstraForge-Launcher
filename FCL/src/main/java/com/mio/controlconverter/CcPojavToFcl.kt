@@ -475,7 +475,8 @@ object CcPojavToFcl {
         init {
             var expanded = source.trim()
             // Replace ${var} and $var with numeric literals. Unknown variables abort evaluation.
-            val pattern = Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)}|\\$([A-Za-z_][A-Za-z0-9_]*)")
+            // Escape both braces: Android's java.util.regex.Pattern rejects a bare closing brace.
+            val pattern = Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)\\}|\\$([A-Za-z_][A-Za-z0-9_]*)")
             val failure = BooleanArray(1)
             expanded = pattern.replace(expanded) { match ->
                 val key = match.groupValues[1].ifEmpty { match.groupValues[2] }

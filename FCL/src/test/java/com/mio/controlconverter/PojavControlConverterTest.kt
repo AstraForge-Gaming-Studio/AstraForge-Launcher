@@ -94,6 +94,25 @@ class PojavControlConverterTest {
     }
 
     @Test
+    fun evaluatesBracedAndShortDynamicVariableSyntax() {
+        val text = loadRes("mojo_sample_layout.json")
+            .replace("${'$'}{screen_width}", "${'$'}screen_width")
+            .replace("${'$'}{screen_height}", "${'$'}screen_height")
+        val result = CcConverter.convertPojavToFcl(CcJson.loadJson(text))
+
+        val pri = findButton(result, "PRI")!!.optObj("baseInfo")!!
+        assertEquals(0L, pri.opt("xPosition")?.asLong)
+        assertEquals(0L, pri.opt("yPosition")?.asLong)
+
+        // The remaining ${...} expressions and the new $... forms must share one evaluator path.
+        val sec = findButton(result, "SEC")!!.optObj("baseInfo")!!
+        val expectedX = (857.0 / (960.0 - 55.0) * 1000.0).roundToInt().toLong()
+        val expectedY = (431.0 / (540.0 - 55.0) * 1000.0).roundToInt().toLong()
+        assertEquals(expectedX, sec.opt("xPosition")?.asLong)
+        assertEquals(expectedY, sec.opt("yPosition")?.asLong)
+    }
+
+    @Test
     fun convertsDrawerToHiddenViewGroupWithToggleBinding() {
         val result = CcConverter.convertPojavToFcl(CcJson.loadJson(loadRes("mojo_sample_layout.json")))
         val groups = result.optArr("viewGroups")!!
