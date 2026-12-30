@@ -236,7 +236,7 @@ class ControllerManagePage(context: Context, id: Int) :
             editor.show()
         }
 
-        if (group.isDataLoaded) {
+        if (group.isDataLoaded()) {
             showEditor()
             return
         }
@@ -291,8 +291,8 @@ class ControllerManagePage(context: Context, id: Int) :
         val width: Int
         val height: Int
         if (base.sizeType == BaseInfoData.SizeType.ABSOLUTE) {
-            width = ConvertUtils.dip2px(context, base.absoluteWidth)
-            height = if (direction) width else ConvertUtils.dip2px(context, base.absoluteHeight)
+            width = ConvertUtils.dip2px(context, base.absoluteWidth.toFloat())
+            height = if (direction) width else ConvertUtils.dip2px(context, base.absoluteHeight.toFloat())
         } else {
             val widthSize = base.percentageWidth
             width = percentagePixels(
@@ -329,7 +329,7 @@ class ControllerManagePage(context: Context, id: Int) :
     }
 
     private fun overlapsWithGap(a: RectF, b: RectF): Boolean {
-        val gap = ConvertUtils.dip2px(context, 2).toFloat()
+        val gap = ConvertUtils.dip2px(context, 2f).toFloat()
         return a.left < b.right + gap && a.right > b.left - gap &&
             a.top < b.bottom + gap && a.bottom > b.top - gap
     }

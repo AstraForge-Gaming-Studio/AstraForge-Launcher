@@ -246,8 +246,8 @@ class PojavControlConverterTest {
         val button = mojo.optArr("mControlDataList")!![0].asJsonObject
 
         // 1920px / 3 * 10% = 64dp; 1080px / 3 * 50% = 180dp.
-        assertEquals(64.0, button.opt("width")?.asDouble)
-        assertEquals(180.0, button.opt("height")?.asDouble)
+        assertEquals(64.0, button.opt("width")!!.asDouble, 0.0)
+        assertEquals(180.0, button.opt("height")!!.asDouble, 0.0)
         assertTrue(button.opt("dynamicX")!!.asString.contains("\${width}"))
         assertTrue(button.opt("dynamicY")!!.asString.contains("\${height}"))
         assertFalse(button.opt("dynamicX")!!.asString.contains("960"))
