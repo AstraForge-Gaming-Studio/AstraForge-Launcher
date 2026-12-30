@@ -34,7 +34,9 @@ class IdleAnimationTest {
 
     @Test
     fun savedWalkingChoiceAndUnknownFallbackArePreserved() {
-        assertTrue(SkinAnimations.byId("walking") is WalkingAnimation)
+        val walking = SkinAnimations.byId("walking")
+        assertTrue(walking is WalkingAnimation)
+        assertEquals("walking", SkinAnimations.idOf(walking))
         assertTrue(SkinAnimations.byId("not-an-animation") is IdleAnimation)
     }
 

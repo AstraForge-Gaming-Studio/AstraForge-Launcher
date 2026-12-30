@@ -53,11 +53,14 @@ jobs:
           chmod +x gradlew
           ./gradlew :FCL:assembleForDebug -Darch=${{ matrix.arch }} --no-daemon
 
-      - name: Run control converter tests
+      - name: Run control converter and skin animation tests
         if: matrix.arch == 'all'
         run: |
           set -o pipefail
-          ./gradlew :FCL:testFordebugUnitTest --tests com.mio.controlconverter.PojavControlConverterTest -Darch=all --no-daemon 2>&1 | tee test.log
+          ./gradlew :FCL:testFordebugUnitTest \
+            --tests com.mio.controlconverter.PojavControlConverterTest \
+            --tests com.mio.skin.IdleAnimationTest \
+            -Darch=all --no-daemon 2>&1 | tee test.log
 
       - name: Report test errors
         if: failure() && matrix.arch == 'all'
