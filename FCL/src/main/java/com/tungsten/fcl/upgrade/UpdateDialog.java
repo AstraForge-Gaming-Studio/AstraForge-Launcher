@@ -86,7 +86,7 @@ public class UpdateDialog extends FCLDialog implements View.OnClickListener {
         netdisk.setOnClickListener(this);
 
         positive.setOnLongClickListener(view -> {
-            AndroidUtilKt.openLink(getContext(),"https://github.com/FCL-Team/FoldCraftLauncher/releases/latest");
+            AndroidUtilKt.openLink(getContext(), "https://github.com/AstraForge-Gaming-Studio/AstraForge-Launcher/releases/latest");
             return true;
         });
 
@@ -159,6 +159,9 @@ public class UpdateDialog extends FCLDialog implements View.OnClickListener {
     @NonNull
     private String getTargetArchUrl() {
         String url = version.getUrl();
+        if (version.isUniversal()) {
+            return url;
+        }
         String arch = switch (Architecture.getDeviceArchitecture()) {
             case Architecture.ARCH_ARM -> "armeabi-v7a";
             case Architecture.ARCH_ARM64 -> "arm64-v8a";

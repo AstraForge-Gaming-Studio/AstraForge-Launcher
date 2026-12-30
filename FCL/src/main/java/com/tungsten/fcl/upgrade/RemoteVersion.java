@@ -16,6 +16,8 @@ public class RemoteVersion {
     private final ArrayList<Description> description;
     private final String url;
     private final String netdiskUrl;
+    // Optional update-feed flag; older feeds without it keep architecture-specific URLs.
+    private boolean universal;
 
     public RemoteVersion(String type, int versionCode, String versionName, String date, ArrayList<Description> description, String url, String netdiskUrl) {
         this.type = type;
@@ -53,6 +55,10 @@ public class RemoteVersion {
 
     public String getNetdiskUrl() {
         return netdiskUrl;
+    }
+
+    public boolean isUniversal() {
+        return universal;
     }
 
     public boolean isBeta() {

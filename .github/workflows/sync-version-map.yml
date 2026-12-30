@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   sync:
+    # AstraForge uses its own raw feed; never publish fork updates to FCL-Repo.
+    if: github.repository_owner == 'FCL-Team'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout FoldCraftLauncher

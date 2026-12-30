@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_agreement">FCL memerlukan izin penyimpanan untuk mengelola dan membaca file game. FCL sepenuhnya bersumber terbuka di GitHub, jadi yakinlah dengan keamanan data Anda. Izin tersebut semata-mata agar game dapat beroperasi dengan baik dan tidak menimbulkan risiko keamanan.</string>
-    <string name="splash_permission_msg">Tidak ada izin penyimpanan, harap berikan izin kepada Fold Craft Launcher.</string>
+    <string name="splash_agreement">AstraForge Launcher memerlukan izin penyimpanan untuk mengelola dan membaca file game. AstraForge Launcher sepenuhnya bersumber terbuka di GitHub, jadi yakinlah dengan keamanan data Anda. Izin tersebut semata-mata agar game dapat beroperasi dengan baik dan tidak menimbulkan risiko keamanan.</string>
+    <string name="splash_permission_msg">Tidak ada izin penyimpanan, harap berikan izin kepada AstraForge Launcher.</string>
     <string name="splash_permission_grant">Memberikan</string>
     <string name="splash_permission_title">Diperlukan izin untuk menyimpan</string>
     <string name="splash_permission_close">Tutup aplikasi</string>
     <string name="splash_permission_settings">Pengaturan</string>
     <string name="splash_permission_settings_msg">Anda telah memilih Jangan Pernah Izinkan. Harap berikan izin penyimpanan secara manual di pengaturan.</string>
-    <string name="notification_permission">FCL memerlukan izin untuk memposting notifikasi guna mencegah masalah pada instalasi atau memulai game secara normal.</string>
-    <string name="splash_title">Selamat Datang di Fold Craft Launcher</string>
+    <string name="notification_permission">AstraForge Launcher memerlukan izin untuk memposting notifikasi guna mencegah masalah pada instalasi atau memulai game secara normal.</string>
+    <string name="splash_title">Selamat Datang di AstraForge Launcher</string>
     <string name="splash_eula_error">Gagal mendapatkan EULA, silakan periksa koneksi internet Anda.</string>
     <string name="splash_eula_next">Setuju dan Lanjutkan</string>
     <string name="splash_runtime_title">Instal atau perbarui runtime aplikasi</string>
@@ -42,7 +42,7 @@
     <string name="plugin_env_config">Konfigurasi</string>
     <string name="about_sponsor">Sponsor</string>
     <string name="about_source">Sumber Terbuka</string>
-    <string name="about_desc">Fold Craft Launcher adalah Launcher Minecraft Android, memungkinkan pengguna untuk meluncurkan Minecraft: Java Edition di perangkat Android.\n\nFold Craft Launcher dikembangkan oleh FCL-Team.\n\nSebagian besar fitur Fold Craft Launcher dimodifikasi berdasarkan HMCLCore.\n\nAplikasi ini meminjam dan mengutip beberapa kode dari PojavLauncher dan Boat, jadi jika Anda akan mendistribusikan aplikasi ini, silakan ikuti Lisensi GPL-v3.</string>
+    <string name="about_desc">AstraForge Launcher adalah Launcher Minecraft Android, memungkinkan pengguna untuk meluncurkan Minecraft: Java Edition di perangkat Android.\n\nAstraForge Launcher dikembangkan oleh AstraForge Gaming Studio.\n\nSebagian besar fitur AstraForge Launcher dimodifikasi berdasarkan HMCLCore.\n\nAplikasi ini meminjam dan mengutip beberapa kode dari PojavLauncher dan Boat, jadi jika Anda akan mendistribusikan aplikasi ini, silakan ikuti Lisensi GPL-v3.\n\nUpstream Fold Craft Launcher (FCL-Team) and its contributors retain their GPL-3.0 license and attribution.</string>
     <string name="account_add_server">Tambahkan Server Autentikasi</string>
     <string name="account_add_server_url">URL Server</string>
     <string name="account_add_server_name">Nama Server</string>
@@ -393,11 +393,11 @@
     <string name="folder_config">Telusuri konfigurasi</string>
     <string name="folder_game">Jelajahi direktori game</string>
     <string name="folder_log">Telusuri direktori log</string>
-    <string name="folder_fcl_log">Telusuri log FCL</string>
+    <string name="folder_fcl_log">Telusuri log AstraForge Launcher</string>
     <string name="upload_log">Unggah Log</string>
     <string name="log_not_found">Berkas log tidak ditemukan</string>
     <string name="log_too_large">Ukuran file log terlalu besar</string>
-    <string name="upload_fcl_log">Unggah log FCL</string>
+    <string name="upload_fcl_log">Unggah log AstraForge Launcher</string>
     <string name="upload_game_log">Unggah log permainan</string>
     <string name="upload_success">Unggahan berhasil! URL disalin ke papan klip: %s</string>
     <string name="upload_failed">Unggahan gagal: %s</string>

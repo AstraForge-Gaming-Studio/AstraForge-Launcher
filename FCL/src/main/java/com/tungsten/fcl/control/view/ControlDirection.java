@@ -38,6 +38,8 @@ import com.tungsten.fclcore.task.Schedulers;
 import com.tungsten.fcllibrary.component.theme.ThemeEngine;
 import com.tungsten.fcllibrary.util.ConvertUtils;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -339,6 +341,7 @@ public class ControlDirection extends RelativeLayout implements CustomView {
     private GradientDrawable drawableRocker;
 
     private void refreshStyle(ControlDirectionData data) {
+        gameplayHighlightedButtons.clear();
         int viewSize = getSize();
         if (data.getStyle().getStyleType() == ControlDirectionStyle.Type.BUTTON) {
             drawableNormal = new GradientDrawable();
@@ -359,6 +362,7 @@ public class ControlDirection extends RelativeLayout implements CustomView {
                 b.setTextSize(data.getStyle().getButtonStyle().getTextSize());
                 b.setTextColor(data.getStyle().getButtonStyle().getTextColor());
                 b.setBackground(drawableNormal);
+                setGameplayHighlight(b, false);
             }
             layoutButtonChildren(viewSize);
             centerBtn.setText("◆");
@@ -388,6 +392,7 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             rocker.setClickable(false);
             area.setBackground(drawableArea);
             rocker.setBackground(drawableRocker);
+            setGameplayHighlight(rocker, false);
             layoutRockerChildren(viewSize);
         }
     }
@@ -439,6 +444,18 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             button.setTextColor(getData().getStyle().getButtonStyle().getTextColor());
             button.setBackground(drawableNormal);
         }
+        // Gameplay gets a transient accent tint; edit selection remains unchanged.
+        setGameplayHighlight(button, press);
+    }
+
+    private void setGameplayHighlight(AppCompatButton button, boolean active) {
+        boolean highlighted = active && menu != null && !menu.isEditMode();
+        if (highlighted) {
+            gameplayHighlightedButtons.add(button);
+        } else {
+            gameplayHighlightedButtons.remove(button);
+        }
+        invalidate();
     }
 
     @Override
@@ -450,6 +467,34 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             measure(MeasureSpec.makeMeasureSpec(target, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(target, MeasureSpec.EXACTLY));
             layout(getLeft(), getTop(), getLeft() + target, getTop() + target);
         });
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (menu == null || menu.isEditMode() || gameplayHighlightedButtons.isEmpty()) {
+            return;
+        }
+        int color = ThemeEngine.getInstance().getTheme().getColor();
+        gameplayHighlightPaint.setColor(color);
+        gameplayHighlightPaint.setAlpha(72);
+        for (AppCompatButton button : gameplayHighlightedButtons) {
+            if (button.getVisibility() != VISIBLE) {
+                continue;
+            }
+            float radius;
+            if (button == rocker) {
+                radius = button.getWidth() * getData().getStyle().getRockerStyle().getRockerCornerRadius() / 1000f;
+            } else {
+                radius = ConvertUtils.dip2px(getContext(),
+                        getData().getStyle().getButtonStyle().getCornerRadiusPressed() / 10f);
+            }
+            canvas.save();
+            canvas.translate(button.getX(), button.getY());
+            canvas.drawRoundRect(0, 0, button.getWidth(), button.getHeight(), radius, radius,
+                    gameplayHighlightPaint);
+            canvas.restore();
+        }
     }
 
     @Override
@@ -511,6 +556,8 @@ public class ControlDirection extends RelativeLayout implements CustomView {
 
     private final Paint selectedPaint = new Paint();
     private final Paint handlePaint = new Paint();
+    private final Paint gameplayHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Set<AppCompatButton> gameplayHighlightedButtons = new HashSet<>();
 
     private final Handler handler = new Handler();
 
@@ -1017,6 +1064,9 @@ public class ControlDirection extends RelativeLayout implements CustomView {
             setButtonStyle(upRightBtn, up && !down && !left && right);
             setButtonStyle(downLeftBtn, !up && down && left && !right);
             setButtonStyle(downRightBtn, !up && down && !left && right);
+        } else {
+            // Rocker feedback follows the active direction only during gameplay.
+            setGameplayHighlight(rocker, up || down || left || right);
         }
     }
 
@@ -1051,6 +1101,7 @@ public class ControlDirection extends RelativeLayout implements CustomView {
                 tempDirection = Direction.DIRECTION_CENTER;
                 lockArmed = false;
                 forwardLocked = false;
+                setGameplayHighlight(rocker, false);
                 applyRockerLockVisual(false);
             }
             setSwipeSprintActive(false);

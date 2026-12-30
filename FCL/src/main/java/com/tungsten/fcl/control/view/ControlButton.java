@@ -105,6 +105,16 @@ public class ControlButton extends AppCompatButton implements CustomView {
         return selected;
     }
 
+    /** Gameplay uses a translucent accent fill, not the edit-mode selection handles. */
+    private void setInGameHighlighted(boolean highlighted) {
+        inGameHighlighted = highlighted;
+        if (highlighted) {
+            inGameHighlightPaint.setColor(ThemeEngine.getInstance().getTheme().getColor());
+            inGameHighlightPaint.setAlpha(72);
+        }
+        invalidate();
+    }
+
     private final BooleanProperty parentVisibilityProperty = new SimpleBooleanProperty(this, "parentVisibility", true);
 
     public BooleanProperty parentVisibilityProperty() {
@@ -160,6 +170,8 @@ public class ControlButton extends AppCompatButton implements CustomView {
         selectedPaint.setStrokeWidth(4);
         handlePaint.setAntiAlias(true);
         handlePaint.setStyle(Paint.Style.FILL);
+        inGameHighlightPaint.setAntiAlias(true);
+        inGameHighlightPaint.setStyle(Paint.Style.FILL);
         screenWidth = AndroidUtilKt.getScreenWidth();
         screenHeight = AndroidUtilKt.getScreenHeight();
 
@@ -286,16 +298,29 @@ public class ControlButton extends AppCompatButton implements CustomView {
         setTextSize(getData().getStyle().getTextSize());
         setTextColor(getData().getStyle().getTextColor());
         setBackground(drawableNormal);
+        setInGameHighlighted(false);
     }
 
     private void setPressedStyle() {
         setTextSize(getData().getStyle().getTextSizePressed());
         setTextColor(getData().getStyle().getTextColorPressed());
         setBackground(drawablePressed);
+        // Edit mode keeps its own selection border; gameplay gets a separate accent fill.
+        setInGameHighlighted(!menu.isEditMode());
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (!menu.isEditMode() && inGameHighlighted) {
+            // Draw behind the label so gameplay feedback stays readable.
+            int color = ThemeEngine.getInstance().getTheme().getColor();
+            inGameHighlightPaint.setColor(color);
+            inGameHighlightPaint.setAlpha(72);
+            float radius = ConvertUtils.dip2px(
+                    getContext(), getData().getStyle().getCornerRadiusPressed() / 10f);
+            canvas.drawRoundRect(
+                    0, 0, getWidth(), getHeight(), radius, radius, inGameHighlightPaint);
+        }
         super.onDraw(canvas);
         if (menu.isShowViewBoundaries() && !ghost) {
             boundaryPath.moveTo(0, 0);
@@ -343,6 +368,8 @@ public class ControlButton extends AppCompatButton implements CustomView {
     private static final float HANDLE_VISUAL_DP = 12f;
     private static final float HANDLE_TOUCH_DP = HANDLE_VISUAL_DP;
     private boolean selected = false;
+    /** Gameplay-only highlight; independent from the edit-mode selection border. */
+    private boolean inGameHighlighted = false;
     private boolean resizing = false;
     private boolean resizeFromTopLeft = false;
     private float resizeStartX;
@@ -354,6 +381,7 @@ public class ControlButton extends AppCompatButton implements CustomView {
     private float downRawY;
     private final Paint selectedPaint = new Paint();
     private final Paint handlePaint = new Paint();
+    private final Paint inGameHighlightPaint = new Paint();
 
     private final Handler handler = new Handler();
     private final Runnable runnable = () -> handleLongPressEvent(!longPressEvent);
