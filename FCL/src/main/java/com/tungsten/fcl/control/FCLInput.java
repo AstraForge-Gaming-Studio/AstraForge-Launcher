@@ -344,11 +344,25 @@ public class FCLInput implements View.OnCapturedPointerListener {
                 sendKeyEvent(MOUSE_MIDDLE, press);
             }
         } else if (event.getActionMasked() == MotionEvent.ACTION_SCROLL) {
-            for (int i = 0; i < Math.abs((int) event.getAxisValue(MotionEvent.AXIS_VSCROLL)); i++) {
-                sendKeyEvent(event.getAxisValue(MotionEvent.AXIS_VSCROLL) > 0 ? MOUSE_SCROLL_UP : MOUSE_SCROLL_DOWN, true);
-            }
+            sendScrollEvent(event);
         }
         return true;
+    }
+
+    /**
+     * Keep the device's scroll delta instead of converting it to integer mouse buttons.
+     * High-resolution trackpads commonly report fractions of a wheel notch; truncating
+     * those values here makes scrolling disappear entirely on some launches/devices.
+     */
+    private void sendScrollEvent(MotionEvent event) {
+        if (menu.getBridge() == null) {
+            return;
+        }
+        float horizontal = event.getAxisValue(MotionEvent.AXIS_HSCROLL);
+        float vertical = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+        if (horizontal != 0f || vertical != 0f) {
+            menu.getBridge().pushEventScroll(horizontal, vertical);
+        }
     }
 
     @Override
@@ -641,18 +655,17 @@ public class FCLInput implements View.OnCapturedPointerListener {
                 choreographer.postFrameCallback(frameCallback);
             }
             return gamepad.handleMotionEventInput(event);
-        } else if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+        } else if (event.getActionMasked() == MotionEvent.ACTION_SCROLL) {
+            // Some touchpads report SOURCE_TOUCHPAD rather than SOURCE_MOUSE. Handle
+            // every non-gamepad scroll here so it is not lost in view dispatch.
+            return handleExternalMouseEvent(event);
+        } else if (event.isFromSource(InputDevice.SOURCE_MOUSE)
+                || event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)) {
             int action = event.getActionMasked();
             // 鼠标按键统一在入口层处理，不依赖事件命中的控件；捕获路径已投递的
             // 部分由 isDuplicateMouseButtonEvent 去重
             if (action == MotionEvent.ACTION_BUTTON_PRESS || action == MotionEvent.ACTION_BUTTON_RELEASE) {
                 return handleExternalMouseEvent(event);
-            }
-            if (action == MotionEvent.ACTION_SCROLL) {
-                for (int i = 0; i < Math.abs((int) event.getAxisValue(MotionEvent.AXIS_VSCROLL)); i++) {
-                    sendKeyEvent(event.getAxisValue(MotionEvent.AXIS_VSCROLL) > 0 ? MOUSE_SCROLL_UP : MOUSE_SCROLL_DOWN, true);
-                }
-                return true;
             }
             if (action == MotionEvent.ACTION_HOVER_MOVE) {
                 if (menu.getMenuSetting().isPhysicalMouseMode() && menu.getCursorMode() == FCLBridge.CursorEnabled) {

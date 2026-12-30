@@ -187,6 +187,11 @@ public class FCLBridge {
         }
     }
 
+    /** Forward a device scroll delta without rounding it to a whole wheel notch. */
+    public void pushEventScroll(double xoffset, double yoffset) {
+        CallbackBridge.sendScroll(xoffset, yoffset);
+    }
+
     /**
      * 屏幕→游戏坐标换算收敛在此处，全程 float 透传（取整交给 native 侧统一处理）：
      * - 普通模式：游戏窗口 = 屏幕 × windowScale，输入乘 scaleFactor 换算；

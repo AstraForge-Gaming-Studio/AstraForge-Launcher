@@ -339,7 +339,9 @@ public class JVMActivity extends FCLActivity implements TextureView.SurfaceTextu
         if (menuType == MenuType.GAME) {
             menu.getInput().initExternalController(textureView);
             GameOption gameOption = new GameOption(Objects.requireNonNull(menu.getBridge()).getGameDir());
-            gameOption.set("fullscreen", "false");
+            // The Android surface is the game window; do not make Minecraft open a
+            // second, windowed fullscreen state on every launch.
+            gameOption.set("fullscreen", "true");
             gameOption.set("overrideWidth", String.valueOf(width));
             gameOption.set("overrideHeight", String.valueOf(height));
             gameOption.save();

@@ -61,7 +61,6 @@ enum class LauncherSettingTag {
 
     // 开关行
     SWITCH_AUTO_EXIT,
-    SWITCH_IGNORE_NOTCH,
     SWITCH_SWAP_MENUS,
     SWITCH_CLOSE_SKIN_MODEL,
     SWITCH_DISABLE_FULLSCREEN_INPUT,
@@ -294,13 +293,6 @@ class LauncherSettingAdapter(
                 $$"AstraForge Launcher/${launcher_version}",
                 R.string.settings_launcher_custom_launcher_name_desc,
                 group = SettingGroup.InGame
-            ),
-            Row.SwitchRow(
-                R.string.settings_launcher_ignore_notch,
-                { ThemeEngine.getInstance().getTheme().fullscreen },
-                LauncherSettingTag.SWITCH_IGNORE_NOTCH,
-                R.string.settings_launcher_ignore_notch_desc,
-                group = SettingGroup.Launcher
             ),
             Row.SwitchRow(
                 R.string.settings_launcher_swap_menus,

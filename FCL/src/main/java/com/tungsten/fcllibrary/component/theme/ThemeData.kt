@@ -107,10 +107,16 @@ data class ThemeData(
         fun getTheme(context: Context): ThemeData {
             val pref = runBlocking { context.themeDataStore.data.first() }
             // 一次性迁移：DataStore 尚未写入过且旧 SharedPreferences 有主题配置时迁移并回写
-            val migrated = pref == ThemePreference() &&
+            // Ignore the fullscreen field when detecting the old default theme:
+            // fullscreen itself used to default to false and is migrated below.
+            val migrated = pref.copy(fullscreen = ThemePreference().fullscreen) == ThemePreference() &&
                     context.getSharedPreferences("theme", Context.MODE_PRIVATE)
                         .contains("theme_color")
-            val effective = if (migrated) migrateFromSharedPreferences(context) else pref
+            // Older installations may have persisted false only because it was the
+            // old default. The launcher no longer exposes that toggle, so start each
+            // session with fullscreen enabled while retaining the other preferences.
+            val effective = (if (migrated) migrateFromSharedPreferences(context) else pref)
+                .copy(fullscreen = true)
             val metrics = context.resources.displayMetrics
             val lt = ImageUtil.loadScaled(
                 context.filesDir.absolutePath + "/background/lt.png",
@@ -139,7 +145,7 @@ data class ThemeData(
                 colorDark = old.getInt("theme_color_dark", ThemePreference().colorDark),
                 color2 = old.getInt("theme_color2", ThemePreference().color2),
                 color2Dark = old.getInt("theme_color2_dark", ThemePreference().color2Dark),
-                fullscreen = old.getBoolean("fullscreen", ThemePreference().fullscreen),
+                fullscreen = true,
                 closeSkinModel = old.getBoolean(
                     "close_skin_model",
                     ThemePreference().closeSkinModel

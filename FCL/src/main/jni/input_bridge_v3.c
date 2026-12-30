@@ -200,7 +200,7 @@ void pojavPumpEvents(void *window) {
                 break;
             case EVENT_TYPE_SCROLL:
                 if (pojav_environ->GLFW_invoke_Scroll)
-                    pojav_environ->GLFW_invoke_Scroll(window, event.i1, event.i2);
+                    pojav_environ->GLFW_invoke_Scroll(window, event.d1, event.d2);
                 break;
         }
 
@@ -297,6 +297,13 @@ Java_org_lwjgl_glfw_GLFW_glfwSetCursorPos(__attribute__((unused)) JNIEnv *env,
 }
 
 
+static void commitEvent(void) {
+    if (++pojav_environ->inEventIndex >= EVENT_WINDOW_SIZE)
+        pojav_environ->inEventIndex -= EVENT_WINDOW_SIZE;
+
+    atomic_fetch_add_explicit(&pojav_environ->eventCounter, 1, memory_order_acquire);
+}
+
 void sendData(int type, int i1, int i2, int i3, int i4) {
     GLFWInputEvent *event = &pojav_environ->events[pojav_environ->inEventIndex];
     event->type = type;
@@ -304,11 +311,21 @@ void sendData(int type, int i1, int i2, int i3, int i4) {
     event->i2 = i2;
     event->i3 = i3;
     event->i4 = i4;
+    event->d1 = 0;
+    event->d2 = 0;
+    commitEvent();
+}
 
-    if (++pojav_environ->inEventIndex >= EVENT_WINDOW_SIZE)
-        pojav_environ->inEventIndex -= EVENT_WINDOW_SIZE;
-
-    atomic_fetch_add_explicit(&pojav_environ->eventCounter, 1, memory_order_acquire);
+static void sendScrollData(double xoffset, double yoffset) {
+    GLFWInputEvent *event = &pojav_environ->events[pojav_environ->inEventIndex];
+    event->type = EVENT_TYPE_SCROLL;
+    event->i1 = 0;
+    event->i2 = 0;
+    event->i3 = 0;
+    event->i4 = 0;
+    event->d1 = xoffset;
+    event->d2 = yoffset;
+    commitEvent();
 }
 
 void critical_set_stackqueue(jboolean use_input_stack_queue) {
@@ -675,7 +692,7 @@ void noncritical_send_screen_size(__attribute__((unused)) JNIEnv *env,
 void critical_send_scroll(jdouble xoffset, jdouble yoffset) {
     if (pojav_environ->GLFW_invoke_Scroll && pojav_environ->isInputReady) {
         if (pojav_environ->isUseStackQueueCall) {
-            sendData(EVENT_TYPE_SCROLL, (int) xoffset, (int) yoffset, 0, 0);
+            sendScrollData(xoffset, yoffset);
         } else {
             pojav_environ->GLFW_invoke_Scroll((void *) pojav_environ->showingWindow,
                                               (double) xoffset, (double) yoffset);

@@ -184,6 +184,8 @@ public final class FCLGameLauncher extends DefaultLauncher {
     private void fixOptions(GameOption gameOption) {
         GameVersionNumber gameVersion = GameVersionNumber.asGameVersion(repository.getGameVersion(version).orElse("0.0"));
         gameOption.set("touchscreen", "false");
+        // Use the Android surface as the game's fullscreen window by default.
+        gameOption.set("fullscreen", "true");
         if (gameVersion.compareTo("1.13") < 0) {
             gameOption.set("key_key.fullscreen", "0");
             gameOption.set("key_key.streamStartStop", "0");
