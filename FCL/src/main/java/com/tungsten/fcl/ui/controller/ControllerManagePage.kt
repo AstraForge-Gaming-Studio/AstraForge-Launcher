@@ -2,17 +2,26 @@ package com.tungsten.fcl.ui.controller
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.RectF
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.google.gson.GsonBuilder
 import com.mio.util.LayoutConverter
+import com.mio.util.getScreenHeight
+import com.mio.util.getScreenWidth
 import com.mio.util.showErrorDialog
 import com.mio.util.showItemSelectionDialog
 import com.tungsten.fcl.R
 import com.tungsten.fcl.activity.ControllerActivity
 import com.tungsten.fcl.activity.MainActivity
+import com.tungsten.fcl.control.EditViewDialog
+import com.tungsten.fcl.control.data.BaseInfoData
+import com.tungsten.fcl.control.data.ButtonStyles
+import com.tungsten.fcl.control.data.ControlButtonData
+import com.tungsten.fcl.control.data.ControlViewGroup
+import com.tungsten.fcl.control.data.CustomControl
 import com.tungsten.fcl.databinding.PageControllerManagerBinding
 import com.tungsten.fcl.setting.Controller
 import com.tungsten.fcl.setting.Controllers
@@ -26,8 +35,10 @@ import com.tungsten.fclcore.util.function.ExceptionalRunnable
 import com.tungsten.fclcore.util.io.FileUtils
 import com.tungsten.fcllibrary.component.ui.FCLPage
 import com.tungsten.fcllibrary.ui.ProgressDialog
+import com.tungsten.fcllibrary.util.ConvertUtils
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import java.util.logging.Level
 import com.mio.util.getMimeType
 
@@ -66,6 +77,7 @@ class ControllerManagePage(context: Context, id: Int) :
         binding.share.setOnClickListener(this)
         binding.copyController.setOnClickListener(this)
         binding.editInfo.setOnClickListener(this)
+        binding.addButton.setOnClickListener(this)
         binding.editController.setOnClickListener(this)
 
         adapter = EditableControllerListAdapter(
@@ -160,6 +172,168 @@ class ControllerManagePage(context: Context, id: Int) :
             ).start()
     }
 
+    /** Main-page quick add: reuse the game editor, but save to the selected group directly. */
+    private fun addButton() {
+        val controller = selectedController ?: return
+        val groups = controller.viewGroups()
+        if (groups.isEmpty()) {
+            Toast.makeText(context, R.string.controller_add_button_no_group, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!ButtonStyles.isInitialized()) {
+            ButtonStyles.init()
+        }
+        if (groups.size == 1) {
+            showNewButtonEditor(controller, groups[0])
+        } else {
+            showItemSelectionDialog(
+                context,
+                context.getString(R.string.controller_add_button_hint),
+                groups.map { it.name },
+                true
+            ) { index, _ ->
+                showNewButtonEditor(controller, groups[index])
+            }
+        }
+    }
+
+    private fun showNewButtonEditor(controller: Controller, group: ControlViewGroup) {
+        fun showEditor() {
+            val data = ControlButtonData(UUID.randomUUID().toString())
+            val initial = findFreePosition(group, data.baseInfo)
+            data.baseInfo.xPosition = initial.first
+            data.baseInfo.yPosition = initial.second
+            val editor = EditViewDialog(
+                context,
+                data,
+                null,
+                object : EditViewDialog.Callback {
+                    override fun onPositive(view: CustomControl) {
+                        val button = view as ControlButtonData
+                        // If only the size changed, move the new button to a free slot too.
+                        if (button.baseInfo.xPosition == initial.first &&
+                            button.baseInfo.yPosition == initial.second
+                        ) {
+                            val free = findFreePosition(group, button.baseInfo)
+                            button.baseInfo.xPosition = free.first
+                            button.baseInfo.yPosition = free.second
+                        }
+                        group.viewData.addButton(button)
+                        controller.saveToDisk()
+                        Toast.makeText(
+                            context,
+                            R.string.controller_add_button_added,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+
+                    override fun onClone(view: CustomControl) {
+                        // Quick add has no clone action; use the full editor for that.
+                    }
+                },
+                false
+            )
+            editor.show()
+        }
+
+        if (group.isDataLoaded) {
+            showEditor()
+            return
+        }
+        val progress = ProgressDialog(context)
+        progress.show()
+        Controllers.loadViewGroup(controller, group, object : Controllers.ViewGroupLoadCallback {
+            override fun onLoaded(viewGroup: ControlViewGroup) {
+                progress.dismiss()
+                showEditor()
+            }
+
+            override fun onFailed(e: Throwable) {
+                progress.dismiss()
+                Logging.LOG.log(Level.WARNING, "Failed to load view group ${group.id}", e)
+                Toast.makeText(context, R.string.edit_view_group_load_failed, Toast.LENGTH_SHORT).show()
+            }
+        })
+    }
+
+    /** Pick a nearby free position using the same pixel geometry as ControlButton/ControlDirection. */
+    private fun findFreePosition(group: ControlViewGroup, base: BaseInfoData): Pair<Int, Int> {
+        val existing = group.viewData.buttonList().map {
+            controlRect(it.baseInfo, false, it.baseInfo.xPosition, it.baseInfo.yPosition)
+        } + group.viewData.directionList().map {
+            controlRect(it.baseInfo, true, it.baseInfo.xPosition, it.baseInfo.yPosition)
+        }
+        val candidates = (0..1000 step 100).flatMap { x ->
+            (0..1000 step 100).map { y -> x to y }
+        }.sortedBy { (x, y) ->
+            val dx = x - 500
+            val dy = y - 500
+            dx * dx + dy * dy
+        }
+        for ((x, y) in candidates) {
+            val candidate = controlRect(base, false, x, y)
+            if (existing.none { overlapsWithGap(candidate, it) }) {
+                return x to y
+            }
+        }
+        // A very crowded layout may have no grid slot; retain the useful center default.
+        return 500 to 500
+    }
+
+    private fun controlRect(
+        base: BaseInfoData,
+        direction: Boolean,
+        xPosition: Int,
+        yPosition: Int,
+    ): RectF {
+        val screenWidth = getScreenWidth()
+        val screenHeight = getScreenHeight()
+        val width: Int
+        val height: Int
+        if (base.sizeType == BaseInfoData.SizeType.ABSOLUTE) {
+            width = ConvertUtils.dip2px(context, base.absoluteWidth)
+            height = if (direction) width else ConvertUtils.dip2px(context, base.absoluteHeight)
+        } else {
+            val widthSize = base.percentageWidth
+            width = percentagePixels(
+                widthSize.size,
+                widthSize.reference == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH,
+                screenWidth,
+                screenHeight,
+            )
+            height = if (direction) {
+                width
+            } else {
+                val heightSize = base.percentageHeight
+                percentagePixels(
+                    heightSize.size,
+                    heightSize.reference == BaseInfoData.PercentageSize.Reference.SCREEN_WIDTH,
+                    screenWidth,
+                    screenHeight,
+                )
+            }
+        }
+        val x = Math.round((screenWidth - width) * (xPosition / 1000f))
+        val y = Math.round((screenHeight - height) * (yPosition / 1000f))
+        return RectF(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
+    }
+
+    private fun percentagePixels(
+        size: Int,
+        useScreenWidth: Boolean,
+        screenWidth: Int,
+        screenHeight: Int,
+    ): Int {
+        val reference = if (useScreenWidth) screenWidth else screenHeight
+        return (reference * (size / 1000f)).toInt()
+    }
+
+    private fun overlapsWithGap(a: RectF, b: RectF): Boolean {
+        val gap = ConvertUtils.dip2px(context, 2).toFloat()
+        return a.left < b.right + gap && a.right > b.left - gap &&
+            a.top < b.bottom + gap && a.bottom > b.top - gap
+    }
+
     override fun onClick(view: View) {
         when (view) {
             binding.importController -> importController()
@@ -182,6 +356,7 @@ class ControllerManagePage(context: Context, id: Int) :
 
             binding.share -> shareController()
             binding.copyController -> copyController()
+            binding.addButton -> addButton()
             binding.editInfo -> ControllerInfoDialog(
                 context,
                 false,
@@ -211,7 +386,7 @@ class ControllerManagePage(context: Context, id: Int) :
             arrayListOf(".json")
         ) { files ->
             if (files == null) return@launchSingleSelection
-            // Mojo expressions use physical pixels; use the same display metrics as the renderer.
+            // Match the renderer's screen dimensions (including DisplayUtil root-size overrides).
             val displayMetrics = context.resources.displayMetrics
             // 导入含拷贝/外部布局转换/解析等耗时步骤，弹进度框提示，结束时在 whenComplete 关闭
             val dialog = ProgressDialog(context)
@@ -234,8 +409,8 @@ class ControllerManagePage(context: Context, id: Int) :
                             LayoutConverter.convertPojavToFcl(
                                 input,
                                 output,
-                                displayMetrics.widthPixels.toDouble(),
-                                displayMetrics.heightPixels.toDouble(),
+                                getScreenWidth().toDouble(),
+                                getScreenHeight().toDouble(),
                                 displayMetrics.density.toDouble(),
                             )
                         }
@@ -377,8 +552,8 @@ class ControllerManagePage(context: Context, id: Int) :
             LayoutConverter.convertFclToPojav(
                 input,
                 output,
-                displayMetrics.widthPixels.toDouble(),
-                displayMetrics.heightPixels.toDouble(),
+                getScreenWidth().toDouble(),
+                getScreenHeight().toDouble(),
                 displayMetrics.density.toDouble(),
             )
         }.thenAcceptAsync(

@@ -342,6 +342,14 @@
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <com.tungsten.fcllibrary.component.view.FCLButton
+            android:id="@+id/add_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/controller_add_button"
+            app:ripple="true" />
+
+        <com.tungsten.fcllibrary.component.view.FCLButton
             android:id="@+id/edit_controller"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

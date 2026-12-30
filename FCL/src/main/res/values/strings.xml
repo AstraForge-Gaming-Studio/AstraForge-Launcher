@@ -207,6 +207,10 @@
     <string name="control_download_device_pad">Pad</string>
     <string name="control_download_device_other">Others</string>
     <string name="control_download_exist">The current controller already exist. Downloading will overwrite the local controller. Are you sure to continue?</string>
+    <string name="controller_add_button">Add Button</string>
+    <string name="controller_add_button_hint">Choose a group, then add a button with a key or mouse action.</string>
+    <string name="controller_add_button_no_group">Create or choose a button group first.</string>
+    <string name="controller_add_button_added">Button added. Open Edit Controller to move or resize it.</string>
     <string name="control_edit">Edit Controller</string>
     <string name="control_import">Import Controller</string>
     <string name="control_import_failed">Failed to import controller!</string>

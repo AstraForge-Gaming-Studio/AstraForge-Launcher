@@ -171,6 +171,10 @@
     <string name="control_download_device_phone">Telepon</string>
     <string name="control_download_device_other">Lainnya</string>
     <string name="control_download_exist">Pengontrol saat ini sudah ada. Pengunduhan akan menimpa pengontrol lokal. Apakah Anda yakin untuk melanjutkan?</string>
+    <string name="controller_add_button">Tambahkan Tombol</string>
+    <string name="controller_add_button_hint">Pilih grup tombol, lalu tambahkan tombol dengan aksi keyboard atau mouse.</string>
+    <string name="controller_add_button_no_group">Buat atau pilih grup tombol terlebih dahulu.</string>
+    <string name="controller_add_button_added">Tombol ditambahkan. Buka Edit Pengontrol untuk memindahkan atau mengubah ukurannya.</string>
     <string name="control_edit">Edit Pengontrol</string>
     <string name="control_import">Impor Pengontrol</string>
     <string name="control_import_failed">Gagal mengimpor pengontrol!</string>

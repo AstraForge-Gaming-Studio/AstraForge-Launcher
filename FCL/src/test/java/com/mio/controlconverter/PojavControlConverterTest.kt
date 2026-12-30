@@ -209,6 +209,52 @@ class PojavControlConverterTest {
     }
 
     @Test
+    fun reverseExportUsesDeviceMetricsAndPixelVariables() {
+        val fcl = CcJson.obj(
+            "viewGroups" to carr(
+                CcJson.obj(
+                    "visibility" to CcJson.str("VISIBLE"),
+                    "viewData" to CcJson.obj(
+                        "buttonList" to carr(
+                            CcJson.obj(
+                                "text" to CcJson.str("Percentage"),
+                                "baseInfo" to CcJson.obj(
+                                    "sizeType" to CcJson.str("PERCENTAGE"),
+                                    "xPosition" to CcJson.inum(500L),
+                                    "yPosition" to CcJson.inum(500L),
+                                    "percentageWidth" to CcJson.obj(
+                                        "reference" to CcJson.str("SCREEN_WIDTH"),
+                                        "size" to CcJson.inum(100L),
+                                    ),
+                                    "percentageHeight" to CcJson.obj(
+                                        "reference" to CcJson.str("SCREEN_HEIGHT"),
+                                        "size" to CcJson.inum(500L),
+                                    ),
+                                ),
+                            )
+                        )
+                    ),
+                )
+            )
+        )
+        val mojo = CcConverter.convertFclToPojav(
+            fcl,
+            screenWidthPx = 1920.0,
+            screenHeightPx = 1080.0,
+            density = 3.0,
+        )
+        val button = mojo.optArr("mControlDataList")!![0].asJsonObject
+
+        // 1920px / 3 * 10% = 64dp; 1080px / 3 * 50% = 180dp.
+        assertEquals(64.0, button.opt("width")?.asDouble)
+        assertEquals(180.0, button.opt("height")?.asDouble)
+        assertTrue(button.opt("dynamicX")!!.asString.contains("\${width}"))
+        assertTrue(button.opt("dynamicY")!!.asString.contains("\${height}"))
+        assertFalse(button.opt("dynamicX")!!.asString.contains("960"))
+        assertFalse(button.opt("dynamicY")!!.asString.contains("540"))
+    }
+
+    @Test
     fun roundTripFclToPojavPreservesKeycodesAndJoystick() {
         val original = CcJson.loadJson(loadRes("mojo_sample_layout.json"))
         val fcl = CcConverter.convertPojavToFcl(original)
