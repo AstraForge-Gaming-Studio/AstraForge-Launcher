@@ -21,6 +21,24 @@ class CcContext {
     var deterministic = false
     var deterministicCounter = 0L
 
+    /**
+     * Mojo dynamic expressions are evaluated in physical pixels, while FCL stores dp sizes.
+     * Defaults keep the pure-JVM converter backwards compatible; Android import supplies the
+     * current display metrics so positions do not depend on an arbitrary reference screen.
+     */
+    var screenWidthPx: Double = 960.0
+    var screenHeightPx: Double = 540.0
+    var density: Double = 1.0
+
+    fun setScreenMetrics(widthPx: Double, heightPx: Double, density: Double) {
+        if (widthPx <= 0.0 || heightPx <= 0.0 || density <= 0.0) {
+            throw IllegalArgumentException("screen metrics must be positive")
+        }
+        this.screenWidthPx = widthPx
+        this.screenHeightPx = heightPx
+        this.density = density
+    }
+
     fun warn(message: String, strict: Boolean = false, once: Boolean = false) {
         if (strict) throw CcStrictException(message)
         if (once && !warnedMessages.add(message)) return

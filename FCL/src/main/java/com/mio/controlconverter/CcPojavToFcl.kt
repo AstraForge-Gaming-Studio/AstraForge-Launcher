@@ -23,12 +23,8 @@ import kotlin.math.roundToInt
  */
 object CcPojavToFcl {
 
-    /** Reference landscape viewport in dp used to evaluate dynamic position expressions. */
-    private const val REF_W = 960.0
-    private const val REF_H = 540.0
-
     /** Mojo `ControlInterface.getMarginDistance()` default margin in dp. */
-    private const val MARGIN = 10.0
+    private const val MARGIN_DP = 2.0
 
     private const val MAIN_GROUP_NAME = "Main"
 
@@ -286,7 +282,7 @@ object CcPojavToFcl {
             "id" to CcJson.str(ctx.fclId()),
             "text" to CcJson.str(label),
             "style" to CcJson.str(styleName),
-            "baseInfo" to makeBaseInfoFromDynamic(button, width, height),
+            "baseInfo" to makeBaseInfoFromDynamic(ctx, button, width, height),
             "event" to event,
         )
     }
@@ -305,24 +301,25 @@ object CcPojavToFcl {
         strict: Boolean,
     ): JsonObject? {
         val converted = convertButton(ctx, sub, styles, glfwMode, strict, null) ?: return null
-        val drawerX = evaluateDynamic(drawerProps.opt("dynamicX"), drawerProps.opt("x"), drawerW, drawerH, true) ?: 0.0
-        val drawerY = evaluateDynamic(drawerProps.opt("dynamicY"), drawerProps.opt("y"), drawerW, drawerH, false) ?: 0.0
+        val drawerX = evaluateDynamic(ctx, drawerProps.opt("dynamicX"), drawerProps.opt("x"), drawerW, drawerH, true) ?: 0.0
+        val drawerY = evaluateDynamic(ctx, drawerProps.opt("dynamicY"), drawerProps.opt("y"), drawerW, drawerH, false) ?: 0.0
         val step = index + 1
+        val marginPx = MARGIN_DP * ctx.density
         val offsetX = when (orientation) {
-            ORIENT_LEFT -> -(drawerW + MARGIN) * step
-            ORIENT_RIGHT -> (drawerW + MARGIN) * step
+            ORIENT_LEFT -> -(drawerW * ctx.density + marginPx) * step
+            ORIENT_RIGHT -> (drawerW * ctx.density + marginPx) * step
             else -> 0.0
         }
         val offsetY = when (orientation) {
-            ORIENT_UP -> -(drawerH + MARGIN) * step
-            ORIENT_DOWN -> (drawerH + MARGIN) * step
+            ORIENT_UP -> -(drawerH * ctx.density + marginPx) * step
+            ORIENT_DOWN -> (drawerH * ctx.density + marginPx) * step
             else -> 0.0
         }
         val visibility = visibilityOf(sub)
         converted.add(
             "baseInfo",
             makeBaseInfoFromPixels(
-                drawerX + offsetX, drawerY + offsetY, drawerW, drawerH, visibility,
+                ctx, drawerX + offsetX, drawerY + offsetY, drawerW, drawerH, visibility,
             ),
         )
         return converted
@@ -340,7 +337,7 @@ object CcPojavToFcl {
         }
         return CcJson.obj(
             "id" to CcJson.str(ctx.fclId()),
-            "baseInfo" to makeBaseInfoFromDynamic(joystick, width, height).apply {
+            "baseInfo" to makeBaseInfoFromDynamic(ctx, joystick, width, height).apply {
                 addProperty("visibilityType", "IN_GAME")
             },
             "event" to CcJson.obj(
@@ -397,19 +394,36 @@ object CcPojavToFcl {
     // Geometry & dynamic expressions
     // -----------------------------------------------------------------------
 
-    private fun makeBaseInfoFromDynamic(button: JsonObject, width: Double, height: Double): JsonObject {
-        val x = evaluateDynamic(button.opt("dynamicX"), button.opt("x"), width, height, true) ?: 0.0
-        val y = evaluateDynamic(button.opt("dynamicY"), button.opt("y"), width, height, false) ?: 0.0
-        return makeBaseInfoFromPixels(x, y, width, height, visibilityOf(button))
+    private fun makeBaseInfoFromDynamic(
+        ctx: CcContext,
+        button: JsonObject,
+        widthDp: Double,
+        heightDp: Double,
+    ): JsonObject {
+        val x = evaluateDynamic(ctx, button.opt("dynamicX"), button.opt("x"), widthDp, heightDp, true) ?: 0.0
+        val y = evaluateDynamic(ctx, button.opt("dynamicY"), button.opt("y"), widthDp, heightDp, false) ?: 0.0
+        return makeBaseInfoFromPixels(ctx, x, y, widthDp, heightDp, visibilityOf(button))
     }
 
+    /** Convert a Mojo pixel position and dp size into FCL's per-mille/dp representation. */
     private fun makeBaseInfoFromPixels(
-        x: Double, y: Double, width: Double, height: Double, visibility: String,
+        ctx: CcContext,
+        xPx: Double,
+        yPx: Double,
+        widthDp: Double,
+        heightDp: Double,
+        visibility: String,
     ): JsonObject {
-        val xPermille = (x / max(1.0, REF_W - width) * 1000.0).roundToInt().coerceIn(0, 1000)
-        val yPermille = (y / max(1.0, REF_H - height) * 1000.0).roundToInt().coerceIn(0, 1000)
-        val wInt = width.roundToInt().coerceIn(10, 1000)
-        val hInt = height.roundToInt().coerceIn(10, 1000)
+        val widthPx = widthDp * ctx.density
+        val heightPx = heightDp * ctx.density
+        val xPermille = (xPx / max(1.0, ctx.screenWidthPx - widthPx) * 1000.0)
+            .roundToInt().coerceIn(0, 1000)
+        val yPermille = (yPx / max(1.0, ctx.screenHeightPx - heightPx) * 1000.0)
+            .roundToInt().coerceIn(0, 1000)
+        val wInt = widthDp.roundToInt().coerceIn(10, 1000)
+        val hInt = heightDp.roundToInt().coerceIn(10, 1000)
+        val referenceWidthDp = max(1.0, ctx.screenWidthPx / ctx.density)
+        val referenceHeightDp = max(1.0, ctx.screenHeightPx / ctx.density)
         return CcJson.obj(
             "visibilityType" to CcJson.str(visibility),
             "xPosition" to CcJson.inum(xPermille.toLong()),
@@ -419,11 +433,11 @@ object CcPojavToFcl {
             "absoluteHeight" to CcJson.inum(hInt.toLong()),
             "percentageWidth" to CcJson.obj(
                 "reference" to CcJson.str("SCREEN_WIDTH"),
-                "size" to CcJson.inum((width / REF_W * 1000.0).roundToInt().coerceIn(10, 1000).toLong()),
+                "size" to CcJson.inum((widthDp / referenceWidthDp * 1000.0).roundToInt().coerceIn(10, 1000).toLong()),
             ),
             "percentageHeight" to CcJson.obj(
                 "reference" to CcJson.str("SCREEN_HEIGHT"),
-                "size" to CcJson.inum((height / REF_H * 1000.0).roundToInt().coerceIn(10, 1000).toLong()),
+                "size" to CcJson.inum((heightDp / referenceHeightDp * 1000.0).roundToInt().coerceIn(10, 1000).toLong()),
             ),
         )
     }
@@ -440,56 +454,44 @@ object CcPojavToFcl {
     }
 
     private fun evaluateDynamic(
+        ctx: CcContext,
         dynamic: JsonElement?,
         legacyRatio: JsonElement?,
-        width: Double,
-        height: Double,
+        widthDp: Double,
+        heightDp: Double,
         isX: Boolean,
     ): Double? {
         val expr = dynamic?.takeIf { it.isJsonPrimitive }?.asString
         if (!expr.isNullOrBlank()) {
+            val widthPx = widthDp * ctx.density
+            val heightPx = heightDp * ctx.density
             val vars = mapOf(
-                "screen_width" to REF_W,
-                "screen_height" to REF_H,
-                "width" to width,
-                "height" to height,
-                "margin" to MARGIN,
-                "right" to REF_W - width,
-                "bottom" to REF_H - height,
+                "screen_width" to ctx.screenWidthPx,
+                "screen_height" to ctx.screenHeightPx,
+                "width" to widthPx,
+                "height" to heightPx,
+                "margin" to MARGIN_DP * ctx.density,
+                "right" to ctx.screenWidthPx - widthPx,
+                "bottom" to ctx.screenHeightPx - heightPx,
                 "top" to 0.0,
                 "left" to 0.0,
                 "preferred_scale" to 100.0,
             )
-            val value = ExprEvaluator(expr, vars).evaluate()
+            val value = ExprEvaluator(expr, vars, ctx.density).evaluate()
             if (value != null && value.isFinite()) return value
         }
         val ratio = numOrNull(legacyRatio) ?: return null
-        return ratio * (if (isX) REF_W else REF_H)
+        return ratio * (if (isX) ctx.screenWidthPx else ctx.screenHeightPx)
     }
 
     /** Small recursive-descent evaluator for Mojo `dynamicX` / `dynamicY` expressions. */
-    private class ExprEvaluator(private val source: String, vars: Map<String, Double>) {
-        private val text: String
+    private class ExprEvaluator(
+        source: String,
+        private val vars: Map<String, Double>,
+        private val density: Double,
+    ) {
+        private val text = source.trim()
         private var pos = 0
-
-        init {
-            var expanded = source.trim()
-            // Replace ${var} and $var with numeric literals. Unknown variables abort evaluation.
-            // Escape both braces: Android's java.util.regex.Pattern rejects a bare closing brace.
-            val pattern = Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)\\}|\\$([A-Za-z_][A-Za-z0-9_]*)")
-            val failure = BooleanArray(1)
-            expanded = pattern.replace(expanded) { match ->
-                val key = match.groupValues[1].ifEmpty { match.groupValues[2] }
-                val value = vars[key]
-                if (value == null) {
-                    failure[0] = true
-                    match.value
-                } else {
-                    value.toString()
-                }
-            }
-            text = if (failure[0]) "" else expanded
-        }
 
         fun evaluate(): Double? {
             if (text.isEmpty()) return null
@@ -541,17 +543,88 @@ object CcPojavToFcl {
         private fun parsePrimary(): Double? {
             skipSpaces()
             if (pos >= text.length) return null
-            if (text[pos] == '(') {
-                pos++
-                val value = parseExpression() ?: return null
-                skipSpaces()
-                if (pos >= text.length || text[pos] != ')') return null
-                pos++
-                return value
+            return when {
+                text[pos] == '(' -> parseParenthesized()
+                text[pos] == '$' -> parseVariable()
+                text[pos].isDigit() || text[pos] == '.' -> parseNumber()
+                text[pos].isLetter() || text[pos] == '_' -> parseIdentifierOrFunction()
+                else -> null
             }
+        }
+
+        private fun parseParenthesized(): Double? {
+            pos++ // opening parenthesis
+            val value = parseExpression() ?: return null
+            skipSpaces()
+            if (pos >= text.length || text[pos] != ')') return null
+            pos++
+            return value
+        }
+
+        /** Parse ${name} and $name directly, without a regex (Android Pattern compatible). */
+        private fun parseVariable(): Double? {
+            pos++ // dollar sign
+            val braced = pos < text.length && text[pos] == '{'
+            if (braced) {
+                pos++
+                skipSpaces()
+            }
+            val name = parseIdentifier() ?: return null
+            if (braced) {
+                skipSpaces()
+                if (pos >= text.length || text[pos] != '}') return null
+                pos++
+            }
+            return vars[name]
+        }
+
+        private fun parseIdentifierOrFunction(): Double? {
+            val name = parseIdentifier() ?: return null
+            skipSpaces()
+            if (pos >= text.length || text[pos] != '(') return vars[name]
+            pos++ // function opening parenthesis
+            val argument = parseExpression() ?: return null
+            skipSpaces()
+            if (pos >= text.length || text[pos] != ')') return null
+            pos++
+            // Mojo's px() converts dp to pixels; dp() converts pixels to dp.
+            return when (name) {
+                "px" -> argument * density
+                "dp" -> argument / density
+                else -> null
+            }
+        }
+
+        private fun parseIdentifier(): String? {
             val start = pos
-            while (pos < text.length && (text[pos].isDigit() || text[pos] == '.')) pos++
-            if (pos == start) return null
+            if (pos >= text.length || !(text[pos].isLetter() || text[pos] == '_')) return null
+            pos++
+            while (pos < text.length && (text[pos].isLetterOrDigit() || text[pos] == '_')) pos++
+            return text.substring(start, pos)
+        }
+
+        private fun parseNumber(): Double? {
+            val start = pos
+            var digits = 0
+            while (pos < text.length && text[pos].isDigit()) {
+                pos++
+                digits++
+            }
+            if (pos < text.length && text[pos] == '.') {
+                pos++
+                while (pos < text.length && text[pos].isDigit()) {
+                    pos++
+                    digits++
+                }
+            }
+            if (digits == 0) return null
+            if (pos < text.length && (text[pos] == 'e' || text[pos] == 'E')) {
+                pos++
+                if (pos < text.length && (text[pos] == '+' || text[pos] == '-')) pos++
+                val exponentStart = pos
+                while (pos < text.length && text[pos].isDigit()) pos++
+                if (pos == exponentStart) return null
+            }
             return text.substring(start, pos).toDoubleOrNull()
         }
 

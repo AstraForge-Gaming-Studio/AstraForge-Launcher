@@ -53,8 +53,17 @@ object CcConverter {
     }
 
     /** FCL 控制布局 -> PojavLauncher / MojoLauncher 控制布局。 */
-    fun convertFclToPojav(data: JsonObject, strict: Boolean = false): JsonObject {
+    fun convertFclToPojav(
+        data: JsonObject,
+        strict: Boolean = false,
+        screenWidthPx: Double? = null,
+        screenHeightPx: Double? = null,
+        density: Double? = null,
+    ): JsonObject {
         val ctx = CcContext()
+        if (screenWidthPx != null && screenHeightPx != null && density != null) {
+            ctx.setScreenMetrics(screenWidthPx, screenHeightPx, density)
+        }
         return CcFclToPojav.convert(ctx, data, strict)
     }
 
@@ -63,8 +72,14 @@ object CcConverter {
         data: JsonObject,
         strict: Boolean = false,
         stripMeta: Boolean = false,
+        screenWidthPx: Double? = null,
+        screenHeightPx: Double? = null,
+        density: Double? = null,
     ): JsonObject {
         val ctx = CcContext()
+        if (screenWidthPx != null && screenHeightPx != null && density != null) {
+            ctx.setScreenMetrics(screenWidthPx, screenHeightPx, density)
+        }
         val result = CcPojavToFcl.convert(ctx, data, strict)
         return if (stripMeta) stripConverterMeta(result).asJsonObject else result
     }

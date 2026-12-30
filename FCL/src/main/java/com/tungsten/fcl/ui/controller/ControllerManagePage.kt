@@ -211,6 +211,8 @@ class ControllerManagePage(context: Context, id: Int) :
             arrayListOf(".json")
         ) { files ->
             if (files == null) return@launchSingleSelection
+            // Mojo expressions use physical pixels; use the same display metrics as the renderer.
+            val displayMetrics = context.resources.displayMetrics
             // 导入含拷贝/外部布局转换/解析等耗时步骤，弹进度框提示，结束时在 whenComplete 关闭
             val dialog = ProgressDialog(context)
             // 拷贝/识别转换/完整解析都在后台执行，回调本身在主线程，大文件导入不能阻塞主线程（ANR）
@@ -229,7 +231,13 @@ class ControllerManagePage(context: Context, id: Int) :
                         val error = if (isZl2) {
                             LayoutConverter.convertZl2ToFcl(input, output)
                         } else {
-                            LayoutConverter.convertPojavToFcl(input, output)
+                            LayoutConverter.convertPojavToFcl(
+                                input,
+                                output,
+                                displayMetrics.widthPixels.toDouble(),
+                                displayMetrics.heightPixels.toDouble(),
+                                displayMetrics.density.toDouble(),
+                            )
                         }
                         if (error != null) {
                             throw LayoutConvertFailedException(error)
@@ -363,9 +371,16 @@ class ControllerManagePage(context: Context, id: Int) :
         val controller = selectedController!!
         val input = File(FCLPath.CONTROLLER_DIR, controller.fileName)
         val output = File(FCLPath.SHARE_DIR, controller.id + "_mojo.json")
+        val displayMetrics = context.resources.displayMetrics
         output.delete()
         Task.supplyAsync {
-            LayoutConverter.convertFclToPojav(input, output)
+            LayoutConverter.convertFclToPojav(
+                input,
+                output,
+                displayMetrics.widthPixels.toDouble(),
+                displayMetrics.heightPixels.toDouble(),
+                displayMetrics.density.toDouble(),
+            )
         }.thenAcceptAsync(
             Schedulers.androidUIThread(),
             ExceptionalConsumer { error ->

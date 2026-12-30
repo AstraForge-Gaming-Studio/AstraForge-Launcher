@@ -17,9 +17,6 @@ import kotlin.math.roundToInt
  */
 object CcFclToPojav {
 
-    private const val REF_W = 960.0
-    private const val REF_H = 540.0
-
     /** Inverse of [CcPojavKeycodes.ANDROID_TO_GLFW]: GLFW key name -> Android KeyEvent code. */
     private val GLFW_TO_ANDROID: Map<String, Int> =
         CcPojavKeycodes.ANDROID_TO_GLFW.entries.associate { (android, glfw) -> glfw to android }
@@ -106,10 +103,10 @@ object CcFclToPojav {
     ): JsonObject? {
         val label = truthyStr(button.opt("text")) ?: "button"
         val base = button.optObj("baseInfo") ?: return null
-        val width = sizeDp(base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"), true)
-        val height = sizeDp(base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"), false)
+        val width = sizeDp(ctx, base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"), true)
+        val height = sizeDp(ctx, base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"), false)
         val visibility = base.opt("visibilityType")?.asString
-        val (xExpr, yExpr) = positionExpressions(base, width, height)
+        val (xExpr, yExpr) = positionExpressions(base)
 
         val keycodes = JsonArray()
         var hasAction = false
@@ -192,11 +189,11 @@ object CcFclToPojav {
         strict: Boolean,
     ): JsonObject? {
         val base = dir.optObj("baseInfo") ?: return null
-        val width = sizeDp(base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"), true)
+        val width = sizeDp(ctx, base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"), true)
             .coerceIn(60.0, 600.0)
-        val height = sizeDp(base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"), false)
+        val height = sizeDp(ctx, base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"), false)
             .coerceIn(60.0, 600.0)
-        val (xExpr, yExpr) = positionExpressions(base, width, height)
+        val (xExpr, yExpr) = positionExpressions(base)
         val follow = dir.optObj("event")?.opt("followOption")?.asString
         if (follow == "FOLLOW" || follow == "CENTER_FOLLOW") {
             ctx.warn("FCL rocker followOption exported as absolute Mojo joystick", strict, once = true)
@@ -221,29 +218,34 @@ object CcFclToPojav {
             .toMap()
 
     private fun sizeDp(
-        percentage: JsonElement?, absolute: JsonElement?, sizeType: JsonElement?, isWidth: Boolean,
+        ctx: CcContext,
+        percentage: JsonElement?,
+        absolute: JsonElement?,
+        sizeType: JsonElement?,
+        isWidth: Boolean,
     ): Double {
-        val ref = if (isWidth) REF_W else REF_H
+        val defaultReference = if (isWidth) ctx.screenWidthPx / ctx.density else ctx.screenHeightPx / ctx.density
         return when (sizeType?.asString) {
             "ABSOLUTE" -> num(absolute, 50.0)
             else -> {
                 val size = percentage?.asObjOrNull()?.opt("size")
                 val reference = percentage?.asObjOrNull()?.opt("reference")?.asString
                 val axis = when (reference) {
-                    "SCREEN_WIDTH" -> REF_W
-                    "SCREEN_HEIGHT" -> REF_H
-                    else -> ref
+                    "SCREEN_WIDTH" -> ctx.screenWidthPx / ctx.density
+                    "SCREEN_HEIGHT" -> ctx.screenHeightPx / ctx.density
+                    else -> defaultReference
                 }
                 num(size, 100.0) / 1000.0 * axis
             }
         }.coerceIn(10.0, 1000.0)
     }
 
-    private fun positionExpressions(base: JsonObject, width: Double, height: Double): Pair<String, String> {
+    private fun positionExpressions(base: JsonObject): Pair<String, String> {
         val x = num(base.opt("xPosition"), 0.0).coerceIn(0.0, 1000.0) / 1000.0
         val y = num(base.opt("yPosition"), 0.0).coerceIn(0.0, 1000.0) / 1000.0
-        val xExpr = "$x * (\${screen_width} - $width)"
-        val yExpr = "$y * (\${screen_height} - $height)"
+        // Keep Mojo's width/height variables: they evaluate to pixels on the target device.
+        val xExpr = "$x * (\${screen_width} - \${width})"
+        val yExpr = "$y * (\${screen_height} - \${height})"
         return xExpr to yExpr
     }
 

@@ -30,6 +30,20 @@ class PojavControlConverterTest {
         button.optObj("event")!!.optObj("pressEvent")!!.optArr("outputKeycodes")!!
             .map { it.asLong }
 
+    private fun layoutWithDynamicPosition(dynamicX: String, dynamicY: String): JsonObject =
+        CcJson.obj(
+            "mControlDataList" to carr(
+                CcJson.obj(
+                    "name" to CcJson.str("PRI"),
+                    "keycodes" to carr(CcJson.inum(51L)),
+                    "width" to CcJson.pyNum(50.0),
+                    "height" to CcJson.pyNum(50.0),
+                    "dynamicX" to CcJson.str(dynamicX),
+                    "dynamicY" to CcJson.str(dynamicY),
+                )
+            )
+        )
+
     @Test
     fun detectsMojoLayout() {
         val text = loadRes("mojo_sample_layout.json")
@@ -134,8 +148,8 @@ class PojavControlConverterTest {
         assertTrue(
             subButtons[0].optObj("event")!!.opt("swipable")?.asBoolean == true
         )
-        // First sub button offset = drawerX + (50 + 10) = 480 + 60 = 540
-        val expectedX = (540.0 / (960.0 - 50.0) * 1000.0).roundToInt().toLong()
+        // Mojo's current margin is 2dp: first offset = 480 + (50 + 2) = 532dp.
+        val expectedX = (532.0 / (960.0 - 50.0) * 1000.0).roundToInt().toLong()
         assertEquals(expectedX, subButtons[0].optObj("baseInfo")!!.opt("xPosition")?.asLong)
     }
 
@@ -157,6 +171,41 @@ class PojavControlConverterTest {
         assertTrue(styles.any {
             it.opt("name")?.asString == "Mojo Rocker" && it.opt("styleType")?.asString == "ROCKER"
         })
+    }
+
+    @Test
+    fun usesDeviceMetricsForDynamicPositions() {
+        val layout = layoutWithDynamicPosition(
+            "${'$'}{margin}",
+            "${'$'}{screen_height} - ${'$'}{margin} * 3 - ${'$'}{height} * 3",
+        )
+        val result = CcConverter.convertPojavToFcl(
+            layout,
+            screenWidthPx = 1920.0,
+            screenHeightPx = 1080.0,
+            density = 3.0,
+        )
+        val base = findButton(result, "PRI")!!.optObj("baseInfo")!!
+
+        // 2dp margin = 6px; y = 1080 - 6*3 - 150*3 = 612px.
+        assertEquals(3L, base.opt("xPosition")?.asLong)
+        assertEquals(658L, base.opt("yPosition")?.asLong)
+    }
+
+    @Test
+    fun evaluatesMojoPixelAndDpFunctions() {
+        val layout = layoutWithDynamicPosition("dp(px(10))", "px(5)")
+        val result = CcConverter.convertPojavToFcl(
+            layout,
+            screenWidthPx = 1920.0,
+            screenHeightPx = 1080.0,
+            density = 3.0,
+        )
+        val base = findButton(result, "PRI")!!.optObj("baseInfo")!!
+
+        // px(10)=30px, dp(30)=10; px(5)=15px.
+        assertEquals(6L, base.opt("xPosition")?.asLong)
+        assertEquals(16L, base.opt("yPosition")?.asLong)
     }
 
     @Test

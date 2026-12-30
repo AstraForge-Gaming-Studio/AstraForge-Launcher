@@ -49,9 +49,20 @@ object LayoutConverter {
      *
      * @return 转换成功返回 null；失败返回错误信息
      */
-    fun convertFclToPojav(input: File, output: File): String? = runCatching {
+    fun convertFclToPojav(
+        input: File,
+        output: File,
+        screenWidthPx: Double? = null,
+        screenHeightPx: Double? = null,
+        density: Double? = null,
+    ): String? = runCatching {
         val source = CcJson.loadJson(input.readText())
-        val result = CcConverter.convertFclToPojav(source)
+        val result = CcConverter.convertFclToPojav(
+            source,
+            screenWidthPx = screenWidthPx,
+            screenHeightPx = screenHeightPx,
+            density = density,
+        )
         output.parentFile?.mkdirs()
         output.writeText(CcJson.encodePretty(result))
         null
@@ -62,9 +73,20 @@ object LayoutConverter {
      *
      * @return 转换成功返回 null；失败返回错误信息
      */
-    fun convertPojavToFcl(input: File, output: File): String? = runCatching {
+    fun convertPojavToFcl(
+        input: File,
+        output: File,
+        screenWidthPx: Double? = null,
+        screenHeightPx: Double? = null,
+        density: Double? = null,
+    ): String? = runCatching {
         val source = CcJson.loadJson(input.readText())
-        val result = CcConverter.convertPojavToFcl(source)
+        val result = CcConverter.convertPojavToFcl(
+            source,
+            screenWidthPx = screenWidthPx,
+            screenHeightPx = screenHeightPx,
+            density = density,
+        )
         output.parentFile?.mkdirs()
         output.writeText(CcJson.encodePretty(result))
         null
