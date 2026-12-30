@@ -63,8 +63,8 @@ object CcFclToPojav {
                 val properties = CcJson.obj(
                     "name" to CcJson.str(groupName),
                     "keycodes" to JsonArray(),
-                    "width" to anchor.opt("width")?.deepCopy() ?: CcJson.pyNum(50.0),
-                    "height" to anchor.opt("height")?.deepCopy() ?: CcJson.pyNum(50.0),
+                    "width" to (anchor.opt("width")?.deepCopy() ?: CcJson.pyNum(50.0)),
+                    "height" to (anchor.opt("height")?.deepCopy() ?: CcJson.pyNum(50.0)),
                     "dynamicX" to (anchor.opt("dynamicX")?.deepCopy() ?: CcJson.str("0")),
                     "dynamicY" to (anchor.opt("dynamicY")?.deepCopy() ?: CcJson.str("0")),
                     "opacity" to CcJson.pyNum(1.0),
