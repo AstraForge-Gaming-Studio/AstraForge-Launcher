@@ -200,8 +200,10 @@ class ControllerManagePage(context: Context, id: Int) :
         }
     }
 
-    /** ZL2 布局转换失败：错误弹窗用转换失败文案并携带转换器错误串 */
-    private class Zl2ConvertFailedException(val error: String) : Exception(error)
+    /** 外部布局转换失败：错误弹窗用转换失败文案并携带转换器错误串 */
+    private class LayoutConvertFailedException(val error: String) : Exception(error)
+
+    private enum class ImportedFormat { FCL, ZL2, POJAV }
 
     private fun importController() {
         MainActivity.getInstance().fileLauncher.launchSingleSelection(
@@ -209,24 +211,31 @@ class ControllerManagePage(context: Context, id: Int) :
             arrayListOf(".json")
         ) { files ->
             if (files == null) return@launchSingleSelection
-            // 导入含拷贝/ZL2 转换/解析等耗时步骤，弹进度框提示，结束时在 whenComplete 关闭
+            // 导入含拷贝/外部布局转换/解析等耗时步骤，弹进度框提示，结束时在 whenComplete 关闭
             val dialog = ProgressDialog(context)
-            // 拷贝/ZL2 识别转换/完整解析都在后台执行，回调本身在主线程，大文件导入不能阻塞主线程（ANR）
+            // 拷贝/识别转换/完整解析都在后台执行，回调本身在主线程，大文件导入不能阻塞主线程（ANR）
             Task.supplyAsync {
                 var content = FileUtils.readText(files[0].toFile(activity, File(FCLPath.CACHE_DIR)))
-                // 导入时自动识别 ZalithLauncher2 布局，先转换为 FCL 格式再导入
-                var convertedFromZl2 = false
-                if (LayoutConverter.isZl2Layout(content)) {
-                    val input = File(FCLPath.CACHE_DIR, "import_zl2_" + System.currentTimeMillis() + ".json")
-                    val output = File(FCLPath.CACHE_DIR, "import_zl2_converted.json")
+                // 导入时自动识别 ZalithLauncher2 / PojavLauncher / MojoLauncher 布局并转换为 FCL 格式
+                var format = ImportedFormat.FCL
+                val isZl2 = LayoutConverter.isZl2Layout(content)
+                val isPojav = !isZl2 && LayoutConverter.isPojavLayout(content)
+                if (isZl2 || isPojav) {
+                    val tag = if (isZl2) "zl2" else "pojav"
+                    val input = File(FCLPath.CACHE_DIR, "import_${tag}_" + System.currentTimeMillis() + ".json")
+                    val output = File(FCLPath.CACHE_DIR, "import_${tag}_converted.json")
                     try {
                         input.writeText(content, Charsets.UTF_8)
-                        val error = LayoutConverter.convertZl2ToFcl(input, output)
+                        val error = if (isZl2) {
+                            LayoutConverter.convertZl2ToFcl(input, output)
+                        } else {
+                            LayoutConverter.convertPojavToFcl(input, output)
+                        }
                         if (error != null) {
-                            throw Zl2ConvertFailedException(error)
+                            throw LayoutConvertFailedException(error)
                         }
                         content = FileUtils.readText(output)
-                        convertedFromZl2 = true
+                        format = if (isZl2) ImportedFormat.ZL2 else ImportedFormat.POJAV
                     } finally {
                         input.delete()
                         output.delete()
@@ -234,11 +243,11 @@ class ControllerManagePage(context: Context, id: Int) :
                 }
                 val controller = GsonBuilder().setPrettyPrinting().create()
                     .fromJson(content, Controller::class.java)
-                Pair(controller, convertedFromZl2)
+                Pair(controller, format)
             }.thenAcceptAsync(
                 Schedulers.androidUIThread(),
                 ExceptionalConsumer { result ->
-                    val (controller, convertedFromZl2) = result
+                    val (controller, format) = result
                     if (controller.name == "Error") {
                         Toast.makeText(
                             context,
@@ -247,10 +256,15 @@ class ControllerManagePage(context: Context, id: Int) :
                         ).show()
                     } else {
                         addController(controller)
-                        if (convertedFromZl2) {
+                        val messageRes = when (format) {
+                            ImportedFormat.ZL2 -> R.string.control_import_zl2_converted
+                            ImportedFormat.POJAV -> R.string.control_import_pojav_converted
+                            ImportedFormat.FCL -> 0
+                        }
+                        if (messageRes != 0) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.control_import_zl2_converted),
+                                context.getString(messageRes),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -260,7 +274,7 @@ class ControllerManagePage(context: Context, id: Int) :
                 Schedulers.androidUIThread()
             ) { exception ->
                 dialog.dismiss()
-                if (exception is Zl2ConvertFailedException) {
+                if (exception is LayoutConvertFailedException) {
                     showErrorDialog(
                         context,
                         context.getString(R.string.control_convert_failed) + "\n" + exception.error
@@ -282,14 +296,15 @@ class ControllerManagePage(context: Context, id: Int) :
             context.getString(R.string.control_share_choose),
             listOf(
                 context.getString(R.string.control_share_direct),
-                context.getString(R.string.control_share_zl2)
+                context.getString(R.string.control_share_zl2),
+                context.getString(R.string.control_share_pojav)
             ),
             true
         ) { _: Int, selected: String ->
-            if (selected == context.getString(R.string.control_share_direct)) {
-                shareDirect()
-            } else if (selected == context.getString(R.string.control_share_zl2)) {
-                shareAsZl2()
+            when (selected) {
+                context.getString(R.string.control_share_direct) -> shareDirect()
+                context.getString(R.string.control_share_zl2) -> shareAsZl2()
+                context.getString(R.string.control_share_pojav) -> shareAsPojav()
             }
         }
     }
@@ -333,6 +348,42 @@ class ControllerManagePage(context: Context, id: Int) :
             dialog.dismiss()
             if (exception != null) {
                 Logging.LOG.log(Level.SEVERE, "Failed to convert controller to ZL2", exception)
+                showErrorDialog(
+                    context,
+                    context.getString(R.string.control_convert_failed) + "\n" + exception.message
+                )
+            }
+        }.start()
+    }
+
+    /** 转换为 Mojo/Pojav 格式后分享 */
+    private fun shareAsPojav() {
+        val dialog = ProgressDialog(context)
+        dialog.show()
+        val controller = selectedController!!
+        val input = File(FCLPath.CONTROLLER_DIR, controller.fileName)
+        val output = File(FCLPath.SHARE_DIR, controller.id + "_mojo.json")
+        output.delete()
+        Task.supplyAsync {
+            LayoutConverter.convertFclToPojav(input, output)
+        }.thenAcceptAsync(
+            Schedulers.androidUIThread(),
+            ExceptionalConsumer { error ->
+                if (error == null) {
+                    shareFile(output, R.string.control_share_pojav_title, "application/json")
+                } else {
+                    showErrorDialog(
+                        context,
+                        context.getString(R.string.control_convert_failed) + "\n" + error
+                    )
+                }
+            }
+        ).whenComplete(
+            Schedulers.androidUIThread()
+        ) { exception ->
+            dialog.dismiss()
+            if (exception != null) {
+                Logging.LOG.log(Level.SEVERE, "Failed to convert controller to Mojo", exception)
                 showErrorDialog(
                     context,
                     context.getString(R.string.control_convert_failed) + "\n" + exception.message

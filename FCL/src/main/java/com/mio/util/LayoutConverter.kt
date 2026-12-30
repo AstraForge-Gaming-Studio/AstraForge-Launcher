@@ -44,6 +44,36 @@ object LayoutConverter {
         null
     }.getOrElse { t -> "${t.javaClass.simpleName}: ${t.message}" }
 
+    /**
+     * 将 FCL 控制布局 JSON 转换为 PojavLauncher / MojoLauncher 格式。
+     *
+     * @return 转换成功返回 null；失败返回错误信息
+     */
+    fun convertFclToPojav(input: File, output: File): String? = runCatching {
+        val source = CcJson.loadJson(input.readText())
+        val result = CcConverter.convertFclToPojav(source)
+        output.parentFile?.mkdirs()
+        output.writeText(CcJson.encodePretty(result))
+        null
+    }.getOrElse { t -> "${t.javaClass.simpleName}: ${t.message}" }
+
+    /**
+     * 将 PojavLauncher / MojoLauncher 控制布局 JSON 转换为 FCL 格式。
+     *
+     * @return 转换成功返回 null；失败返回错误信息
+     */
+    fun convertPojavToFcl(input: File, output: File): String? = runCatching {
+        val source = CcJson.loadJson(input.readText())
+        val result = CcConverter.convertPojavToFcl(source)
+        output.parentFile?.mkdirs()
+        output.writeText(CcJson.encodePretty(result))
+        null
+    }.getOrElse { t -> "${t.javaClass.simpleName}: ${t.message}" }
+
+    /** 判断布局 JSON 文本是否为 Pojav/Mojo 格式（导入时自动识别用）。 */
+    @JvmStatic
+    fun isPojavLayout(jsonText: String): Boolean = CcConverter.isPojavLayout(jsonText)
+
     /** 判断布局 JSON 文本是否为 ZL2 格式（导入时自动识别用）。 */
     @JvmStatic
     fun isZl2Layout(jsonText: String): Boolean = CcConverter.isZl2Layout(jsonText)

@@ -12,11 +12,12 @@ object CcConverter {
 
     const val DEFAULT_ASPECT = 16.0 / 9.0
 
-    /** cc.py detect_format。 */
+    /** cc.py detect_format + Pojav/Mojo layout detection。 */
     fun detectFormat(data: JsonObject): String = when {
+        CcPojavToFcl.isPojavLayout(data) -> "pojav"
         data.hasKey("layers") && data.hasKey("editorVersion") -> "zl"
         data.hasKey("viewGroups") && data.hasKey("controllerVersion") -> "fcl"
-        else -> throw IllegalArgumentException("cannot detect input format; use zl2fcl or fcl2zl explicitly")
+        else -> throw IllegalArgumentException("cannot detect input format; use zl2fcl, fcl2zl or pojav2fcl explicitly")
     }
 
     /** FCL 控制布局 -> ZL2 控制布局。返回结果根对象（内嵌 lossless 元数据）。 */
@@ -51,15 +52,36 @@ object CcConverter {
         return if (stripMeta) stripConverterMeta(result).asJsonObject else result
     }
 
+    /** FCL 控制布局 -> PojavLauncher / MojoLauncher 控制布局。 */
+    fun convertFclToPojav(data: JsonObject, strict: Boolean = false): JsonObject {
+        val ctx = CcContext()
+        return CcFclToPojav.convert(ctx, data, strict)
+    }
+
+    /** PojavLauncher / MojoLauncher 控制布局 -> FCL 控制布局。 */
+    fun convertPojavToFcl(
+        data: JsonObject,
+        strict: Boolean = false,
+        stripMeta: Boolean = false,
+    ): JsonObject {
+        val ctx = CcContext()
+        val result = CcPojavToFcl.convert(ctx, data, strict)
+        return if (stripMeta) stripConverterMeta(result).asJsonObject else result
+    }
+
     /** 自动检测方向并转换。 */
     fun convertAuto(
         data: JsonObject,
         strict: Boolean = false,
         stripMeta: Boolean = false,
     ): JsonObject = when (detectFormat(data)) {
+        "pojav" -> convertPojavToFcl(data, strict, stripMeta)
         "zl" -> convertZlToFcl(data, strict, stripMeta)
         else -> convertFclToZl(data, strict = strict, stripMeta = stripMeta)
     }
+
+    /** 输入文本是否为 Pojav/Mojo 布局（用于导入自动识别）。 */
+    fun isPojavLayout(jsonText: String): Boolean = CcPojavToFcl.isPojavLayout(jsonText)
 
     /** 输入文本是否为 ZL2 布局（用于导入自动识别）。 */
     fun isZl2Layout(jsonText: String): Boolean = runCatching {
