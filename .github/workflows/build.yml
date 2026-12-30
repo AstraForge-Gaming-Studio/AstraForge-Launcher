@@ -57,17 +57,26 @@ jobs:
             echo "::error::$line"
           done || true
 
-      - name: Inspect apk outputs
+      - name: Inspect generated packages
         if: always()
         run: |
-          find FCL/build/outputs -type f -name '*.apk' -printf '%p %s bytes\n' | head -30 | while IFS= read -r line; do
-            echo "::notice::$line"
-          done || true
+          echo 'APK/AAB files in workspace:'
+          find . -type f \( -name '*.apk' -o -name '*.aab' \) -printf '%p %s bytes\n' | head -50 || true
+          echo 'FCL build directory:'
+          find FCL/build -maxdepth 4 -type f -printf '%p %s bytes\n' 2>/dev/null | head -50 || true
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-log-${{matrix.arch}}
+          path: build.log
+          if-no-files-found: warn
 
       - name: Upload apk
         uses: actions/upload-artifact@v6
         with:
           name: app-${{matrix.arch}}
-          path: FCL/build/outputs/apk/**/*.apk
+          path: '**/*.apk'
           if-no-files-found: error
         #  retention-days: 1
