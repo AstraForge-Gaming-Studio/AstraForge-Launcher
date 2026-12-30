@@ -6,7 +6,7 @@
 
 **变体矩阵**：`applicationId com.tungsten.fcl`，versionCode 1335 / versionName 1.3.3.5，compileSdk 35 / minSdk 26 / targetSdk 34，Java 17 + core library desugaring，NDK 27.0.12077973。共 3 个 buildType：`release`/`debug` 均用正式证书 FCLKey（key-store.jks，密码取 `FCL_KEYSTORE_PASSWORD` 环境变量或 local.properties）签名且不混淆；`fordebug`（testBuildType）继承 debug，id 加 `.debug` 后缀，用 debug-key.jks，并生成 resValue `file_browser_provider`。每个变体均注入 resValue：`app_version`/`curse_api_key`/`oauth_api_key`。
 
-**arch 处理**：通过 `-Darch`（或 local.properties 的 `arch=arm64`，命令行优先）驱动两条链路：① `splits.abi` 仅在非 all 时启用并 include 对应 ABI；② `filterJreAssets`（自定义 Sync 任务）从 `src/main/jreAssets` 过滤 JRE 包，非 all 构建只保留 `version`、`universal.tar.xz` 和当前架构的 `bin-<arch>.tar.xz`，显式声明 arch 输入防止切换架构后任务不重跑。产物重命名为 `FCL-{buildType}-{version}-{abi}.apk`。
+**arch 处理**：通过 `-Darch`（或 local.properties 的 `arch=arm64`，命令行优先）驱动两条链路：① `splits.abi` 仅在非 all 时启用并 include 对应 ABI；② `filterJreAssets`（自定义 Sync 任务）从 `src/main/jreAssets` 过滤 JRE 包，非 all 构建只保留 `version`、`universal.tar.xz` 和当前架构的 `bin-<arch>.tar.xz`，显式声明 arch 输入防止切换架构后任务不重跑。产物重命名为 `AstraForge-Launcher-{buildType}-{version}-{abi}.apk`。
 
 **mergeAssets doLast**：LWJGL/JNA natives 以 assets 形式打包在 aar 中（不走 abiFilters），构建后在 mergeAssets 尾部按 arch 递归删除 `app_runtime/lwjgl/<版本>/natives/<其他abi>` 与 `app_runtime/jna/<版本>/natives/<其他abi>`；LWJGL 版本列表从 `libs/lwjgl-*-natives-release.aar` 文件名正则推导。
 

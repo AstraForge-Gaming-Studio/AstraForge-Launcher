@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Verify that a launcher packages the pinned Sentrix renderer.
+"""Verify that a launcher packages the verified Sentrix renderer.
 
-AGP may strip debug/symbol sections while packaging native libraries.  Comparing
-whole .so files would therefore reject a valid package.  This checker compares
+AGP may strip debug/symbol sections while packaging native libraries. Comparing
+whole .so files would therefore reject a valid package. This checker compares
 all allocated PROGBITS/NOBITS sections instead, while requiring the generated
-files to be exact copies of entries in the checksum-pinned renderer APK.
+files to be exact copies of entries in the checksum-verified renderer APK.
 """
 from __future__ import annotations
 
@@ -15,8 +15,6 @@ import struct
 import sys
 import zipfile
 
-EXPECTED_SHA256 = "e0a107a425d4a592c17e69176757efd29cf319165f73b9c93eb9f7b2298da298"
-VERSION_MARKER = b"Sentrix Renderer 1.1.0"
 OLD_VERSION_MARKER = b"Sentrix Renderer 0.1.0"
 LIBRARIES = ("libsentrix.so", "libsentrix_legacy.so")
 LICENSES = ("Sentrix-LICENSE.txt", "gl4es-LICENSE.txt")
@@ -125,9 +123,20 @@ def compare_sections(abi: str, library: str, original: bytes, packaged: bytes) -
         )
 
 
-def verify(renderer_path: Path, launcher_path: Path, generated: Path, abis: list[str]) -> None:
-    if sha256(renderer_path.read_bytes()) != EXPECTED_SHA256:
-        raise ValueError("renderer APK does not have the pinned SHA-256")
+def verify(
+    renderer_path: Path,
+    launcher_path: Path,
+    generated: Path,
+    abis: list[str],
+    expected_version: str,
+    expected_sha256: str,
+) -> None:
+    expected_sha256 = expected_sha256.lower()
+    if len(expected_sha256) != 64 or any(c not in "0123456789abcdef" for c in expected_sha256):
+        raise ValueError("invalid expected renderer SHA-256")
+    if sha256(renderer_path.read_bytes()) != expected_sha256:
+        raise ValueError("renderer APK does not match the verified release SHA-256")
+    version_marker = f"Sentrix Renderer {expected_version}".encode()
     with zipfile.ZipFile(renderer_path) as renderer, zipfile.ZipFile(launcher_path) as launcher:
         for abi in abis:
             for library in LIBRARIES:
@@ -138,12 +147,12 @@ def verify(renderer_path: Path, launcher_path: Path, generated: Path, abis: list
                     raise ValueError(f"{name}: generated file is not an exact renderer entry")
                 packaged = entry(launcher, name)
                 if library == "libsentrix.so":
-                    if VERSION_MARKER not in original or VERSION_MARKER not in packaged:
-                        raise ValueError(f"{name}: Sentrix 1.1.0 marker is missing")
+                    if version_marker not in original or version_marker not in packaged:
+                        raise ValueError(f"{name}: Sentrix {expected_version} marker is missing")
                     if OLD_VERSION_MARKER in packaged:
                         raise ValueError(f"{name}: rejected Sentrix 0.1.0 was packaged")
                 compare_sections(abi, library, original, packaged)
-                print(f"OK: {name} matches the pinned renderer's ELF code/data")
+                print(f"OK: {name} matches the verified {expected_version} renderer's ELF code/data")
         for license_name in LICENSES:
             name = f"assets/licenses/{license_name}"
             original = entry(renderer, name)
@@ -152,7 +161,20 @@ def verify(renderer_path: Path, launcher_path: Path, generated: Path, abis: list
                 raise ValueError(f"{name}: generated license is not an exact renderer entry")
             if entry(launcher, name) != original:
                 raise ValueError(f"{name}: packaged license differs from the renderer")
-            print(f"OK: {name} matches the pinned renderer")
+            print(f"OK: {name} matches the verified renderer")
+
+
+def read_properties(path: Path) -> dict[str, str]:
+    properties: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, separator, value = line.partition("=")
+        if not separator or not key:
+            raise ValueError(f"invalid renderer property line: {raw}")
+        properties[key] = value
+    return properties
 
 
 def main() -> int:
@@ -160,10 +182,30 @@ def main() -> int:
     parser.add_argument("--renderer", type=Path, required=True)
     parser.add_argument("--launcher", type=Path, required=True)
     parser.add_argument("--generated", type=Path, required=True)
+    parser.add_argument("--properties", type=Path)
+    parser.add_argument("--version")
+    parser.add_argument("--sha256")
     parser.add_argument("--abis", nargs="+", required=True)
     args = parser.parse_args()
     try:
-        verify(args.renderer, args.launcher, args.generated, args.abis)
+        properties = read_properties(args.properties) if args.properties else {}
+        expected_version = args.version or properties.get("version")
+        expected_sha256 = args.sha256 or properties.get("sourceApkSha256")
+        if not expected_version or not expected_sha256:
+            raise ValueError("provide --version/--sha256 or --properties with verified metadata")
+        if args.properties:
+            if properties.get("version") != expected_version:
+                raise ValueError("renderer properties version does not match the requested version")
+            if properties.get("sourceApkSha256", "").lower() != expected_sha256.lower():
+                raise ValueError("renderer properties checksum does not match the requested checksum")
+        verify(
+            args.renderer,
+            args.launcher,
+            args.generated,
+            args.abis,
+            expected_version,
+            expected_sha256,
+        )
     except (OSError, ValueError, zipfile.BadZipFile, struct.error) as error:
         print(f"Sentrix verification failed: {error}", file=sys.stderr)
         return 1

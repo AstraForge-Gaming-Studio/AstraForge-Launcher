@@ -26,6 +26,8 @@ jobs:
       FCL_KEYSTORE_PASSWORD: ${{ secrets.FCL_KEYSTORE_PASSWORD }}
       CURSE_API_KEY: ${{ secrets.CURSE_API_KEY }}
       OAUTH_API_KEY: ${{ secrets.OAUTH_API_KEY }}
+      # Used only for the GitHub release-metadata request made by Gradle.
+      GITHUB_TOKEN: ${{ github.token }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -58,9 +60,11 @@ jobs:
           set -e
           APK=$(find FCL/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK"
+          case "$(basename "$APK")" in
+            AstraForge-Launcher-*.apk) ;;
+            *) echo "::error title=apk-name::Unexpected launcher APK name: $(basename "$APK")"; exit 1 ;;
+          esac
           cat FCL/build/generated/sentrix/renderer.properties
-          grep -qx 'version=1.1.0' FCL/build/generated/sentrix/renderer.properties
-          grep -qx 'sourceApkSha256=e0a107a425d4a592c17e69176757efd29cf319165f73b9c93eb9f7b2298da298' FCL/build/generated/sentrix/renderer.properties
           case "${{ matrix.arch }}" in
             all) ABIS="arm64-v8a armeabi-v7a x86 x86_64" ;;
             arm) ABIS="armeabi-v7a" ;;
@@ -70,9 +74,10 @@ jobs:
             *) echo "Unknown architecture: ${{ matrix.arch }}"; exit 1 ;;
           esac
           python3 scripts/verify_sentrix.py \
-            --renderer FCL/build/sentrix/Sentrix-1.1.0.apk \
+            --renderer FCL/build/sentrix/Sentrix-latest.apk \
             --launcher "$APK" \
             --generated FCL/build/generated/sentrix \
+            --properties FCL/build/generated/sentrix/renderer.properties \
             --abis $ABIS
           echo "OK: verified built-in Sentrix renderer in $APK"
 
@@ -104,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: app-${{matrix.arch}}
-          path: '**/*.apk'
+          path: 'FCL/build/outputs/apk/**/*.apk'
           if-no-files-found: error
         #  retention-days: 1
 
@@ -113,10 +118,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -e
+          set -o pipefail
           apk=$(find FCL/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$apk"
+          apk_name=$(basename "$apk")
           if gh release view debug-apk >/dev/null 2>&1; then
             gh release upload debug-apk "$apk" --clobber
           else
             gh release create debug-apk "$apk" --title "AstraForge Launcher debug APK" --notes "Debug build of AstraForge Launcher with Mojo/Pojav control layout support."
           fi
+          # Upload first, then remove superseded APK assets (including old FCL-* names).
+          # If the new upload fails, the previous release remains untouched.
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/debug-apk" \
+            --jq '.assets[] | select(.name | endswith(".apk")) | [.id, .name] | @tsv' |
+            while IFS=$'\t' read -r asset_id asset_name; do
+              if [ "$asset_name" != "$apk_name" ]; then
+                gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" >/dev/null
+              fi
+            done

@@ -1,5 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import com.android.build.gradle.tasks.MergeSourceSetFolders
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.net.URI
 import java.net.http.HttpClient
@@ -41,19 +42,33 @@ tasks.register<Checkstyle>("checkstyle") {
     maxWarnings = 0
 }
 
-// Sentrix is a built-in renderer, but its binaries are fetched and verified at
-// build time instead of being committed as an opaque, potentially stale APK.
-// Set -PsentrixApk=/path/to/Sentrix-1.1.0.apk (or SENTRIX_APK) for an offline
-// build; the same checksum and archive checks still apply.
-val sentrixVersion = "1.1.0"
-val sentrixSha256 = "e0a107a425d4a592c17e69176757efd29cf319165f73b9c93eb9f7b2298da298"
-val sentrixApkUrl = "https://github.com/AstraForge-Gaming-Studio/Sentrix-Render/releases/download/V$sentrixVersion/Sentrix-$sentrixVersion.apk"
+// Sentrix is a built-in renderer, but its binaries are resolved and verified at
+// execution time instead of being committed as an opaque, potentially stale APK.
+// The latest stable GitHub release must provide a SHA-256 asset digest; missing
+// metadata or a checksum mismatch fails the build rather than using a stale file.
+// For an offline build, provide the APK and explicit metadata together:
+// -PsentrixApk=... -PsentrixRendererVersion=... -PsentrixRendererSha256=...
+val sentrixReleaseApiUrl = "https://api.github.com/repos/AstraForge-Gaming-Studio/Sentrix-Render/releases/latest"
 val sentrixOutputDir = layout.buildDirectory.dir("generated/sentrix").get().asFile
-val sentrixCachedApk = layout.buildDirectory.dir("sentrix/Sentrix-$sentrixVersion.apk").get().asFile
+val sentrixCachedApk = layout.buildDirectory.dir("sentrix/Sentrix-latest.apk").get().asFile
 val sentrixApkProperty = providers.gradleProperty("sentrixApk").orNull
     ?: System.getProperty("sentrixApk")
 val suppliedSentrixApk = sentrixApkProperty?.takeIf { it.isNotBlank() }?.let { File(it) }
     ?: System.getenv("SENTRIX_APK")?.takeIf { it.isNotBlank() }?.let { File(it) }
+val sentrixVersionProperty = providers.gradleProperty("sentrixRendererVersion").orNull
+    ?: System.getProperty("sentrixRendererVersion")
+    ?: System.getenv("SENTRIX_VERSION")
+val sentrixSha256Property = providers.gradleProperty("sentrixRendererSha256").orNull
+    ?: System.getProperty("sentrixRendererSha256")
+    ?: System.getenv("SENTRIX_SHA256")
+
+data class SentrixReleaseInfo(
+    val tag: String,
+    val version: String,
+    val assetName: String,
+    val url: String,
+    val sha256: String
+)
 
 android {
     namespace = "com.tungsten.fcl"
@@ -192,12 +207,13 @@ android {
 
 val fetchSentrixRenderer by tasks.registering {
     group = "build"
-    description = "Download, verify, and extract the built-in Sentrix renderer."
-    inputs.property("source", suppliedSentrixApk?.absolutePath ?: sentrixApkUrl)
-    inputs.property("sha256", sentrixSha256)
+    description = "Resolve, download, verify, and extract the latest built-in Sentrix renderer."
+    inputs.property("override", suppliedSentrixApk?.absolutePath ?: "")
     if (suppliedSentrixApk == null) outputs.file(sentrixCachedApk)
     else inputs.file(suppliedSentrixApk)
     outputs.dir(sentrixOutputDir)
+    // Always check for a new release. A cached output must not pin the renderer forever.
+    outputs.upToDateWhen { false }
 
     doLast {
         fun File.sha256Hex(): String {
@@ -213,30 +229,119 @@ val fetchSentrixRenderer by tasks.registering {
             return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
         }
 
+        fun normalizeSha256(value: String): String {
+            val normalized = value.removePrefix("sha256:").lowercase()
+            require(Regex("[0-9a-f]{64}").matches(normalized)) {
+                "Invalid Sentrix SHA-256: $value"
+            }
+            return normalized
+        }
+
+        val client = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(30))
+            .build()
+
+        fun request(url: String, accept: String, api: Boolean = false): HttpRequest.Builder {
+            val builder = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofMinutes(5))
+                .header("Accept", accept)
+                .header("User-Agent", "AstraForge-Launcher-renderer-fetch")
+            if (api) {
+                val token = System.getenv("GITHUB_TOKEN") ?: System.getenv("GH_TOKEN")
+                if (!token.isNullOrBlank()) builder.header("Authorization", "Bearer $token")
+            }
+            return builder.GET()
+        }
+
+        fun latestRelease(): SentrixReleaseInfo {
+            val response = client.send(
+                request(sentrixReleaseApiUrl, "application/vnd.github+json", api = true)
+                    .header("X-GitHub-Api-Version", "2022-11-28")
+                    .build(),
+                HttpResponse.BodyHandlers.ofString()
+            )
+            require(response.statusCode() == 200) {
+                "Could not resolve the latest Sentrix release (HTTP ${response.statusCode()}). " +
+                    "The build will not use a stale or unverified renderer."
+            }
+            val release = JsonSlurper().parseText(response.body()) as? Map<*, *>
+                ?: error("GitHub returned invalid Sentrix release metadata")
+            require(release["draft"] != true && release["prerelease"] != true) {
+                "The latest Sentrix release is not a stable release"
+            }
+            val tag = release["tag_name"] as? String
+                ?: error("The latest Sentrix release has no tag_name")
+            val tagVersion = tag.removePrefix("V").removePrefix("v")
+            val assets = (release["assets"] as? List<*>)
+                .orEmpty()
+                .mapNotNull { it as? Map<*, *> }
+                .filter { (it["name"] as? String)?.endsWith(".apk") == true }
+            val expectedName = "Sentrix-$tagVersion.apk"
+            val asset = assets.firstOrNull { it["name"] == expectedName }
+                ?: assets.singleOrNull()
+                ?: error("Could not identify one universal Sentrix APK in release $tag; expected $expectedName")
+            val assetName = asset["name"] as? String
+                ?: error("The latest Sentrix release asset has no name")
+            val version = assetName.removePrefix("Sentrix-").removeSuffix(".apk")
+            require(version.isNotBlank() && Regex("[A-Za-z0-9._-]+").matches(version)) {
+                "Invalid Sentrix version in asset $assetName"
+            }
+            val url = asset["browser_download_url"] as? String
+                ?: error("The latest Sentrix release asset has no download URL")
+            val uri = URI.create(url)
+            require(uri.scheme == "https" && uri.host == "github.com") {
+                "Refusing a non-GitHub Sentrix download URL: $url"
+            }
+            val digest = asset["digest"] as? String
+                ?: error("Sentrix $tag has no SHA-256 digest; refusing to bundle an unverified APK")
+            require(digest.startsWith("sha256:")) {
+                "Sentrix $tag has an unsupported asset digest; expected sha256"
+            }
+            return SentrixReleaseInfo(tag, version, assetName, url, normalizeSha256(digest))
+        }
+
+        val overrideVersion = sentrixVersionProperty?.takeIf { it.isNotBlank() }
+        val overrideSha256 = sentrixSha256Property?.takeIf { it.isNotBlank() }
+        require(overrideVersion == null || overrideSha256 != null) {
+            "Provide both -PsentrixRendererVersion and -PsentrixRendererSha256 for an offline renderer"
+        }
+        require(overrideSha256 == null || overrideVersion != null) {
+            "Provide both -PsentrixRendererVersion and -PsentrixRendererSha256 for an offline renderer"
+        }
+        val release = if (suppliedSentrixApk != null && overrideVersion != null && overrideSha256 != null) {
+            require(Regex("[A-Za-z0-9._-]+").matches(overrideVersion)) {
+                "Invalid offline Sentrix version: $overrideVersion"
+            }
+            SentrixReleaseInfo(
+                tag = "local",
+                version = overrideVersion,
+                assetName = suppliedSentrixApk.name,
+                url = "local",
+                sha256 = normalizeSha256(overrideSha256)
+            )
+        } else {
+            latestRelease()
+        }
+
         val apkFile = suppliedSentrixApk ?: sentrixCachedApk
         if (suppliedSentrixApk == null &&
-            (!apkFile.isFile || apkFile.sha256Hex() != sentrixSha256)
+            (!apkFile.isFile || apkFile.sha256Hex() != release.sha256)
         ) {
             apkFile.parentFile.mkdirs()
             val partialApk = File(apkFile.path + ".part")
-            val client = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(30))
-                .build()
-            val request = HttpRequest.newBuilder(URI.create(sentrixApkUrl))
-                .timeout(Duration.ofMinutes(5))
-                .header("Accept", "application/octet-stream")
-                .header("User-Agent", "AstraForge-Launcher-renderer-fetch")
-                .GET()
-                .build()
-            val response = client.send(request, HttpResponse.BodyHandlers.ofFile(partialApk.toPath()))
+            partialApk.delete()
+            val response = client.send(
+                request(release.url, "application/octet-stream").build(),
+                HttpResponse.BodyHandlers.ofFile(partialApk.toPath())
+            )
             if (response.statusCode() !in 200..299) {
                 partialApk.delete()
-                error("Sentrix download failed with HTTP ${response.statusCode()}: $sentrixApkUrl")
+                error("Sentrix download failed with HTTP ${response.statusCode()}: ${release.url}")
             }
-            if (partialApk.sha256Hex() != sentrixSha256) {
+            if (partialApk.sha256Hex() != release.sha256) {
                 partialApk.delete()
-                error("Sentrix SHA-256 mismatch; refusing to package the downloaded renderer")
+                error("Sentrix SHA-256 mismatch for ${release.version}; refusing to package the downloaded renderer")
             }
             Files.move(partialApk.toPath(), apkFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
@@ -245,9 +350,9 @@ val fetchSentrixRenderer by tasks.registering {
             "Sentrix APK not found: ${apkFile.absolutePath}. Provide it with -PsentrixApk or SENTRIX_APK."
         }
         val actualSha256 = apkFile.sha256Hex()
-        require(actualSha256.equals(sentrixSha256, ignoreCase = true)) {
-            "Sentrix APK checksum mismatch: expected $sentrixSha256, got $actualSha256. " +
-                "Provide the verified APK with -PsentrixApk or SENTRIX_APK."
+        require(actualSha256.equals(release.sha256, ignoreCase = true)) {
+            "Sentrix APK checksum mismatch for ${release.version}: expected ${release.sha256}, got $actualSha256. " +
+                "Provide the matching APK and metadata with -PsentrixApk, -PsentrixRendererVersion and -PsentrixRendererSha256."
         }
 
         sentrixOutputDir.deleteRecursively()
@@ -277,8 +382,14 @@ val fetchSentrixRenderer by tasks.registering {
                 )
             }
         }
+        val sourceUrl = if (suppliedSentrixApk == null) release.url else "local"
         File(sentrixOutputDir, "renderer.properties").writeText(
-            "version=$sentrixVersion\nsourceApkSha256=$actualSha256\n"
+            "version=${release.version}\n" +
+                "releaseTag=${release.tag}\n" +
+                "releaseAsset=${release.assetName}\n" +
+                "sourceApkSha256=$actualSha256\n" +
+                "sourceApkUrl=$sourceUrl\n" +
+                "sourceApkName=${apkFile.name}\n"
         )
     }
 }
@@ -340,7 +451,7 @@ androidComponents {
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
                 (output.getFilter(ABI)?.identifier ?: "all").let { abi ->
                     output.outputFileName =
-                        "FCL-${variant.buildType}-${project.android.defaultConfig.versionName}-${abi}.apk"
+                        "AstraForge-Launcher-${variant.buildType}-${project.android.defaultConfig.versionName}-${abi}.apk"
                 }
             }
         }
