@@ -63,7 +63,7 @@ class ProcessService : Service() {
         val jre = "jre$java"
         val config = FCLConfig(
             applicationContext,
-            Environment.getExternalStorageDirectory().absolutePath + "/FCL/log",
+            Environment.getExternalStorageDirectory().absolutePath + "/AFL/log",
             applicationContext.getDir("runtime", 0).absolutePath + "/java/" + jre,
             applicationContext.cacheDir.toString() + "/fclauncher",
             Renderer(

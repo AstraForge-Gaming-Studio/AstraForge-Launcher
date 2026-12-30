@@ -508,7 +508,7 @@ class ControllerManagePage(context: Context, id: Int) :
         dialog.show()
         val controller = selectedController!!
         val input = File(FCLPath.CONTROLLER_DIR, controller.fileName)
-        // 输出到公共目录 FCL/share/，便于文件管理器定位
+        // 输出到公共目录 AFL/share/，便于文件管理器定位
         val output = File(FCLPath.SHARE_DIR, controller.id + "_zl2.json")
         output.delete()
         Task.supplyAsync {

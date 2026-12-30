@@ -113,8 +113,8 @@ body:
     attributes:
       label: Game Crash Report / 游戏崩溃报告
       description: |
-        If there is a game crash report, please provide it below. Game crash logs are contained in "latest_game.log" in the "FCL/log" directory. You can also tap "Share Log" on the crash page to export the log file, or tap "Upload Log" to get a log link and paste the link below.
-        如果有游戏崩溃报告，请在下方提供。游戏崩溃日志包含在 "FCL/log" 目录下的 "latest_game.log" 中，也可以在崩溃界面点击“分享日志”导出日志文件，或点击“上传日志”获取日志链接并将链接粘贴到下方。
+        If there is a game crash report, please provide it below. Game crash logs are contained in "latest_game.log" in the "AFL/log" directory. You can also tap "Share Log" on the crash page to export the log file, or tap "Upload Log" to get a log link and paste the link below.
+        如果有游戏崩溃报告，请在下方提供。游戏崩溃日志包含在 "AFL/log" 目录下的 "latest_game.log" 中，也可以在崩溃界面点击“分享日志”导出日志文件，或点击“上传日志”获取日志链接并将链接粘贴到下方。
   - type: textarea
     id: fcl-crash-report
     attributes:
