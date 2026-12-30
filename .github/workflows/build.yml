@@ -53,6 +53,41 @@ jobs:
           chmod +x gradlew
           ./gradlew :FCL:assembleForDebug -Darch=${{ matrix.arch }} --no-daemon
 
+      - name: Verify built-in Sentrix renderer
+        run: |
+          set -e
+          APK=$(find FCL/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          test -n "$APK"
+          cat FCL/build/generated/sentrix/renderer.properties
+          case "${{ matrix.arch }}" in
+            all) ABIS="arm64-v8a armeabi-v7a x86 x86_64" ;;
+            arm) ABIS="armeabi-v7a" ;;
+            arm64) ABIS="arm64-v8a" ;;
+            x86) ABIS="x86" ;;
+            x86_64) ABIS="x86_64" ;;
+            *) echo "Unknown architecture: ${{ matrix.arch }}"; exit 1 ;;
+          esac
+          for ABI in $ABIS; do
+            for LIB in libsentrix.so libsentrix_legacy.so; do
+              if ! unzip -l "$APK" | grep -q "lib/$ABI/$LIB"; then
+                echo "::error title=sentrix-missing::$LIB is not packaged for $ABI in $APK"
+                exit 1
+              fi
+            done
+            if ! unzip -p "$APK" "lib/$ABI/libsentrix.so" | strings | grep -q 'Sentrix Renderer 1.1.0'; then
+              echo "::error title=sentrix-version::$ABI libsentrix.so does not identify as Sentrix 1.1.0"
+              exit 1
+            fi
+          done
+          unzip -l "$APK" | grep -q 'assets/licenses/Sentrix-LICENSE.txt'
+          unzip -l "$APK" | grep -q 'assets/licenses/gl4es-LICENSE.txt'
+          SENTRIX_LIB=$(unzip -l "$APK" | awk '{print $4}' | grep 'libsentrix.so$' | head -n 1)
+          if unzip -p "$APK" "$SENTRIX_LIB" | strings | grep -q 'Sentrix Renderer 0.1.0'; then
+            echo "::error title=sentrix-stale::The defective 0.1.0 renderer was packaged"
+            exit 1
+          fi
+          echo "OK: verified built-in Sentrix renderer in $APK"
+
       - name: Run control converter and skin animation tests
         if: matrix.arch == 'all'
         run: |

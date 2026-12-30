@@ -98,9 +98,10 @@ object RendererManager {
             ""
         )
 
-        // Sentrix is bundled in this APK as well as being available as an external
-        // renderer plugin. Keep the upstream package id so a previously saved
-        // plugin selection continues to resolve to the same entry. The native
+        // Sentrix is packaged as a built-in renderer from the verified APK fetched
+        // by fetchSentrixRenderer during the build. It can also be supplied as an
+        // external renderer plugin. Keep the upstream package id so a previously
+        // saved plugin selection continues to resolve to the same entry. The native
         // directory is deliberately non-empty: it makes the launch chain use
         // absolute Sentrix paths instead of accidentally selecting system GL/EGL.
         RENDERER_SENTRIX = Renderer(
@@ -125,9 +126,7 @@ object RendererManager {
             id = Renderer.ID_SENTRIX,
             minMCver = "1.17",
             pojavRendererId = "opengles3",
-            // The only verified bundled binary is the 0.1.0 APK currently in
-            // the workspace. Do not present it as the 1.1.0 release.
-            source = "Bundled Sentrix 0.1.0"
+            source = "Built-in Sentrix"
         )
 
         RendererPlugin.init(context)
