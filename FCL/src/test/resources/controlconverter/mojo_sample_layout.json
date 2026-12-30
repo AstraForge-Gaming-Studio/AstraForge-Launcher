@@ -143,24 +143,6 @@
       "passThruEnabled": false,
       "displayInGame": true,
       "displayInMenu": true
-    },
-    {
-      "name": "Items",
-      "keycodes": [],
-      "width": 50.0,
-      "height": 50.0,
-      "dynamicX": "0.5 * ${screen_width}",
-      "dynamicY": "${margin}",
-      "opacity": 1.0,
-      "bgColor": 1291845632,
-      "strokeColor": -1,
-      "strokeWidth": 0.0,
-      "cornerRadius": 25.0,
-      "isToggle": true,
-      "isSwipeable": false,
-      "passThruEnabled": false,
-      "displayInGame": true,
-      "displayInMenu": true
     }
   ],
   "mJoystickDataList": [
