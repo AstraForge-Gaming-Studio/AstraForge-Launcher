@@ -69,41 +69,11 @@ jobs:
             x86_64) ABIS="x86_64" ;;
             *) echo "Unknown architecture: ${{ matrix.arch }}"; exit 1 ;;
           esac
-          for ABI in $ABIS; do
-            for LIB in libsentrix.so libsentrix_legacy.so; do
-              if ! unzip -l "$APK" | grep -q "lib/$ABI/$LIB"; then
-                echo "::error title=sentrix-missing::$LIB is not packaged for $ABI in $APK"
-                exit 1
-              fi
-            done
-            if ! unzip -p "$APK" "lib/$ABI/libsentrix.so" | strings | grep -q 'Sentrix Renderer 1.1.0'; then
-              echo "::error title=sentrix-version::$ABI libsentrix.so does not identify as Sentrix 1.1.0"
-              exit 1
-            fi
-            for LIB in libsentrix.so libsentrix_legacy.so; do
-              SOURCE_SUM=$(sha256sum "FCL/build/generated/sentrix/jniLibs/$ABI/$LIB" | awk '{print $1}')
-              ORIGINAL_SUM=$(unzip -p FCL/build/sentrix/Sentrix-1.1.0.apk "lib/$ABI/$LIB" | sha256sum | awk '{print $1}')
-              APK_SUM=$(unzip -p "$APK" "lib/$ABI/$LIB" | sha256sum | awk '{print $1}')
-              if [ "$SOURCE_SUM" != "$APK_SUM" ]; then
-                echo "::error title=sentrix-provenance::$ABI/$LIB differs from the verified downloaded APK (source=$SOURCE_SUM original=$ORIGINAL_SUM apk=$APK_SUM)"
-                echo "::warning title=sentrix-entries::$(unzip -Z1 "$APK" | grep "lib/$ABI/$LIB" | tr '\n' ' ')"
-                echo "::warning title=sentrix-sizes::source=$(stat -c %s "FCL/build/generated/sentrix/jniLibs/$ABI/$LIB") original=$(unzip -l FCL/build/sentrix/Sentrix-1.1.0.apk "lib/$ABI/$LIB" | awk 'NR==4 {print $1}') apk=$(unzip -l "$APK" "lib/$ABI/$LIB" | awk 'NR==4 {print $1}')"
-                exit 1
-              fi
-              echo "OK: $ABI/$LIB $APK_SUM"
-            done
-          done
-          for LICENSE in Sentrix-LICENSE.txt gl4es-LICENSE.txt; do
-            unzip -l "$APK" | grep -q "assets/licenses/$LICENSE"
-            SOURCE_SUM=$(sha256sum "FCL/build/generated/sentrix/assets/licenses/$LICENSE" | awk '{print $1}')
-            APK_SUM=$(unzip -p "$APK" "assets/licenses/$LICENSE" | sha256sum | awk '{print $1}')
-            test "$SOURCE_SUM" = "$APK_SUM"
-          done
-          SENTRIX_LIB=$(unzip -l "$APK" | awk '{print $4}' | grep 'libsentrix.so$' | head -n 1)
-          if unzip -p "$APK" "$SENTRIX_LIB" | strings | grep -q 'Sentrix Renderer 0.1.0'; then
-            echo "::error title=sentrix-stale::The defective 0.1.0 renderer was packaged"
-            exit 1
-          fi
+          python3 scripts/verify_sentrix.py \
+            --renderer FCL/build/sentrix/Sentrix-1.1.0.apk \
+            --launcher "$APK" \
+            --generated FCL/build/generated/sentrix \
+            --abis $ABIS
           echo "OK: verified built-in Sentrix renderer in $APK"
 
       - name: Run control converter and skin animation tests
