@@ -82,10 +82,12 @@ jobs:
             fi
             for LIB in libsentrix.so libsentrix_legacy.so; do
               SOURCE_SUM=$(sha256sum "FCL/build/generated/sentrix/jniLibs/$ABI/$LIB" | awk '{print $1}')
+              ORIGINAL_SUM=$(unzip -p FCL/build/sentrix/Sentrix-1.1.0.apk "lib/$ABI/$LIB" | sha256sum | awk '{print $1}')
               APK_SUM=$(unzip -p "$APK" "lib/$ABI/$LIB" | sha256sum | awk '{print $1}')
               if [ "$SOURCE_SUM" != "$APK_SUM" ]; then
-                echo "::error title=sentrix-provenance::$ABI/$LIB differs from the verified downloaded APK (source=$SOURCE_SUM apk=$APK_SUM)"
+                echo "::error title=sentrix-provenance::$ABI/$LIB differs from the verified downloaded APK (source=$SOURCE_SUM original=$ORIGINAL_SUM apk=$APK_SUM)"
                 echo "::warning title=sentrix-entries::$(unzip -Z1 "$APK" | grep "lib/$ABI/$LIB" | tr '\n' ' ')"
+                echo "::warning title=sentrix-sizes::source=$(stat -c %s "FCL/build/generated/sentrix/jniLibs/$ABI/$LIB") original=$(unzip -l FCL/build/sentrix/Sentrix-1.1.0.apk "lib/$ABI/$LIB" | awk 'NR==4 {print $1}') apk=$(unzip -l "$APK" "lib/$ABI/$LIB" | awk 'NR==4 {print $1}')"
                 exit 1
               fi
               echo "OK: $ABI/$LIB $APK_SUM"
