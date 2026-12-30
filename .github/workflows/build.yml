@@ -48,7 +48,14 @@ jobs:
         if: ${{ github.repository_owner != 'FCL-Team' || github.event_name == 'pull_request' }}
         run: |
           chmod +x gradlew
-          ./gradlew assemblefordebug -Darch=${{ matrix.arch }} --no-daemon
+          ./gradlew assemblefordebug -Darch=${{ matrix.arch }} --no-daemon 2>&1 | tee build.log
+
+      - name: Report build errors as annotations
+        if: failure()
+        run: |
+          grep -E '^(e: |FAILURE:|What went wrong|> |Execution failed|Could not|.*\.kt:[0-9]+:[0-9]+|.*\.java:[0-9]+: error)' build.log | head -60 | while IFS= read -r line; do
+            echo "::error::$line"
+          done || true
 
       - name: Upload apk
         uses: actions/upload-artifact@v6
