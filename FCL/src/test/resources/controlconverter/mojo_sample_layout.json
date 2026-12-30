@@ -190,7 +190,7 @@
         },
         {
           "name": "Pearl",
-          "keycodes": [16, -4, 0, 0],
+          "keycodes": [45, -4, 0, 0],
           "width": 50.0,
           "height": 50.0,
           "dynamicX": "0",
