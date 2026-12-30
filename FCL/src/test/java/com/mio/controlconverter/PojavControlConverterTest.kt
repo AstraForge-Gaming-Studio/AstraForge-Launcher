@@ -16,12 +16,15 @@ class PojavControlConverterTest {
         javaClass.getResourceAsStream("/controlconverter/$name")!!
             .readBytes().toString(Charsets.UTF_8)
 
-    private fun buttons(root: JsonObject, groupIndex: Int = 0): List<JsonObject> =
-        root.optArr("viewGroups")!![groupIndex].asJsonObject
-            .optObj("viewData")!!.optArr("buttonList")!!.map { it.asJsonObject }
-
-    private fun findButton(root: JsonObject, label: String, groupIndex: Int = 0): JsonObject? =
-        buttons(root, groupIndex).firstOrNull { CcJson.toStringV(it.opt("text")) == label }
+    private fun findButton(root: JsonObject, label: String): JsonObject? {
+        for (group in root.optArr("viewGroups") ?: return null) {
+            val buttons = group.asJsonObject.optObj("viewData")?.optArr("buttonList") ?: continue
+            val match = buttons.map { it.asJsonObject }
+                .firstOrNull { CcJson.toStringV(it.opt("text")) == label }
+            if (match != null) return match
+        }
+        return null
+    }
 
     private fun pressCodes(button: JsonObject): List<Long> =
         button.optObj("event")!!.optObj("pressEvent")!!.optArr("outputKeycodes")!!
