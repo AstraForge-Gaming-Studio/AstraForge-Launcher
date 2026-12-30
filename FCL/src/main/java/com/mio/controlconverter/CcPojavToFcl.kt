@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  *
  * The Pojav lineage stores controls as `mControlDataList`, `mDrawerDataList` and
  * `mJoystickDataList`, with dynamic position expressions (`${screen_width}`, `${margin}`, ...)
- * in dp units and Android KeyEvent / negative special keycodes. FCL instead uses `viewGroups`
+ * in physical-pixel units and Android KeyEvent / negative special keycodes. FCL instead uses `viewGroups`
  * with 0..1000 per-mille coordinates, `buttonList` / `directionList`, Linux-style keycodes and
  * 1000-series mouse/scroll keycodes.
  *

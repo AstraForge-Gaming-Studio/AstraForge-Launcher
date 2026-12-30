@@ -103,8 +103,8 @@ object CcFclToPojav {
     ): JsonObject? {
         val label = truthyStr(button.opt("text")) ?: "button"
         val base = button.optObj("baseInfo") ?: return null
-        val width = sizeDp(ctx, base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"), true)
-        val height = sizeDp(ctx, base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"), false)
+        val width = sizeDp(ctx, base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"))
+        val height = sizeDp(ctx, base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"))
         val visibility = base.opt("visibilityType")?.asString
         val (xExpr, yExpr) = positionExpressions(base)
 
@@ -189,10 +189,10 @@ object CcFclToPojav {
         strict: Boolean,
     ): JsonObject? {
         val base = dir.optObj("baseInfo") ?: return null
-        val width = sizeDp(ctx, base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"), true)
+        val width = sizeDp(ctx, base.opt("percentageWidth"), base.opt("absoluteWidth"), base.opt("sizeType"))
             .coerceIn(60.0, 600.0)
-        val height = sizeDp(ctx, base.opt("percentageHeight"), base.opt("absoluteHeight"), base.opt("sizeType"), false)
-            .coerceIn(60.0, 600.0)
+        // FCL rockers are square; ControlDirection renders width for both axes.
+        val height = width
         val (xExpr, yExpr) = positionExpressions(base)
         val follow = dir.optObj("event")?.opt("followOption")?.asString
         if (follow == "FOLLOW" || follow == "CENTER_FOLLOW") {
@@ -222,9 +222,7 @@ object CcFclToPojav {
         percentage: JsonElement?,
         absolute: JsonElement?,
         sizeType: JsonElement?,
-        isWidth: Boolean,
     ): Double {
-        val defaultReference = if (isWidth) ctx.screenWidthPx / ctx.density else ctx.screenHeightPx / ctx.density
         return when (sizeType?.asString) {
             "ABSOLUTE" -> num(absolute, 50.0)
             else -> {
@@ -233,7 +231,8 @@ object CcFclToPojav {
                 val axis = when (reference) {
                     "SCREEN_WIDTH" -> ctx.screenWidthPx / ctx.density
                     "SCREEN_HEIGHT" -> ctx.screenHeightPx / ctx.density
-                    else -> defaultReference
+                    // BaseInfoData.PercentageSize defaults both axes to SCREEN_WIDTH.
+                    else -> ctx.screenWidthPx / ctx.density
                 }
                 num(size, 100.0) / 1000.0 * axis
             }
