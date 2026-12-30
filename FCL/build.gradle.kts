@@ -278,7 +278,7 @@ val fetchSentrixRenderer by tasks.registering {
             }
         }
         File(sentrixOutputDir, "renderer.properties").writeText(
-            "version=$sentrixVersion\nsha256=$sentrixSha256\n"
+            "version=$sentrixVersion\nsourceApkSha256=$actualSha256\n"
         )
     }
 }
