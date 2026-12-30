@@ -54,7 +54,7 @@ jobs:
       - name: Report build errors as annotations
         if: always()
         run: |
-          grep -E '^(e: |FAILURE:|What went wrong|> |Execution failed|Could not|.*\.kt:[0-9]+:[0-9]+|.*\.java:[0-9]+: error)' build.log | head -60 | while IFS= read -r line; do
+          grep -E '^(e: |FAILURE:|What went wrong|Execution failed|Could not)|error:|Exception' build.log | head -60 | while IFS= read -r line; do
             echo "::error::$line"
           done || true
 
