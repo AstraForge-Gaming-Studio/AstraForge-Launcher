@@ -57,9 +57,17 @@ jobs:
             echo "::error::$line"
           done || true
 
+      - name: Inspect apk outputs
+        if: always()
+        run: |
+          find FCL/build/outputs -type f -name '*.apk' -printf '%p %s bytes\n' | head -30 | while IFS= read -r line; do
+            echo "::notice::$line"
+          done || true
+
       - name: Upload apk
         uses: actions/upload-artifact@v6
         with:
           name: app-${{matrix.arch}}
-          path: FCL/build/outputs/apk/*/*
+          path: FCL/build/outputs/apk/**/*.apk
+          if-no-files-found: error
         #  retention-days: 1
