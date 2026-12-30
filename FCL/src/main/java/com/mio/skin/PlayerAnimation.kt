@@ -3,7 +3,8 @@ package com.mio.skin
 /**
  * 玩家动画基类，语义与 skinview3d 的 PlayerAnimation 一致：
  * [animate] 以当前 progress 计算姿态，随后 progress 累加 delta（秒，已乘 speed）。
- * 动画实例无状态可复用（仅 progress 递增），切换动画时由调用方重置模型姿态。
+ * 简单动画可复用；如 idle 的随机 ambient 调度需要少量状态，实例可保存该状态，
+ * 切换动画时由调用方重置模型姿态与 progress。
  */
 abstract class PlayerAnimation {
 

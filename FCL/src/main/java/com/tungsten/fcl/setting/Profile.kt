@@ -91,6 +91,10 @@ class Profile {
     fun getEffectiveRendererOverride(versionId: String?): String? =
         getRendererOverride(versionId)?.takeIf { RendererManager.findRenderer(it) != null }
 
+    /** The renderer id shared by LaunchOptions and all pre-launch checks. */
+    fun getEffectiveRendererId(versionId: String): String =
+        getEffectiveRendererOverride(versionId) ?: getVersionSetting(versionId).renderer
+
     /** rendererId 传 null 表示清除覆盖，版本回到跟随设置 */
     fun setRendererOverride(versionId: String, rendererId: String?) {
         if (rendererId == null) rendererOverrides.remove(versionId)

@@ -1114,6 +1114,7 @@
     <string name="settings_fcl_renderer_zink" translatable="false">Kopper Zink (OpenGL 4.6)</string>
     <string name="settings_fcl_renderer_nggl4es">Krypton Wrapper (OpenGL 3.1+)</string>
     <string name="settings_fcl_renderer_mobileglues" translatable="false">MobileGlues (OpenGL 4.0)</string>
+    <string name="settings_fcl_renderer_sentrix" translatable="false">Sentrix (OpenGL ES 3)</string>
     <string name="renderer_sfpew_advanced">Advanced</string>
     <string name="renderer_version_all">All versions</string>
     <string name="renderer_sfpew_plugin_layer">SFPEW compatibility layer (renderer plugins)</string>

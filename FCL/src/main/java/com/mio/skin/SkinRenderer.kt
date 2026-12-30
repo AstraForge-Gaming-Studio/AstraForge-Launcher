@@ -34,8 +34,8 @@ class SkinRenderer(context: Context) {
 
     private val model = PlayerModel()
 
-    /** 当前播放的动画（默认走路），切换时重置模型姿态与动画进度 */
-    var animation: PlayerAnimation = WalkingAnimation()
+    /** 当前播放的动画（默认 idle；显式选择 walking 仍然受支持） */
+    var animation: PlayerAnimation = IdleAnimation()
         private set
 
     /** 第二层（overlay 网格与轮廓挤出）是否绘制 */
@@ -152,6 +152,7 @@ class SkinRenderer(context: Context) {
      */
     fun playAnimation(animation: PlayerAnimation) {
         this.animation = animation
+        animation.progress = 0f
         model.resetJoints()
     }
 

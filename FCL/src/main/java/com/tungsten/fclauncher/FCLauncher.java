@@ -196,7 +196,7 @@ public class FCLauncher {
         // SFPEW 兼容层开启时游戏 GL 符号经包装层句柄解析（LWJGL 按 libname 加载），底座渲染器只承担 EGL 与驱动
         String glLibName = RendererPlugin.isSfpewLayerEnabled(config.getRenderer())
                 ? FCLPath.NATIVE_LIB_DIR + "/libSimpleFPEWrapper.so"
-                : config.getRenderer().getGLPath();
+                : rendererArgumentLibraryPath(config.getRenderer(), config.getRenderer().getGlName());
         String[] args = new String[argList.size()];
         for (int i = 0; i < argList.size(); i++) {
             String a = argList.get(i);
@@ -205,7 +205,8 @@ public class FCLauncher {
             }
             a = a.replace("${natives_directory}", libraryPath);
             args[i] = a.replace("${gl_lib_name}", glLibName)
-                    .replace("${egl_lib_name}", config.getRenderer().getEGLPath());
+                    .replace("${egl_lib_name}", rendererArgumentLibraryPath(
+                            config.getRenderer(), config.getRenderer().getEglName()));
         }
         return args;
     }
@@ -344,17 +345,10 @@ public class FCLauncher {
             // 兼容层开启：GL 库固定为包装层（打包在主 APK native 目录），底座只承担 EGL
             gl = FCLPath.NATIVE_LIB_DIR + "/libSimpleFPEWrapper.so";
         } else {
-            gl = renderer.getGlName();
-            if (!gl.isEmpty()) {
-                // v1 插件约定：glName 以 / 开头表示相对插件 nativeLibraryDir（与 eglName 一致），须拼上插件目录
-                if (gl.startsWith("/")) {
-                    if (!renderer.getPath().isEmpty()) {
-                        gl = renderer.getPath() + gl;
-                    }
-                } else {
-                    gl = rendererLibPath(renderer) + "/" + gl;
-                }
-            }
+            // Resolve both built-in and plugin libraries against the directory
+            // that actually contains them. v1's leading '/' is a plugin-relative
+            // marker, not an instruction to use the Android system root.
+            gl = rendererLibraryPath(renderer, renderer.getGlName());
         }
         // 与 SDL_EGL_LIBRARY 同策略：路径不存在时不设置，交给 SDL 按自身默认解析
         if (!gl.isEmpty() && new File(gl).isFile()) {
@@ -370,31 +364,66 @@ public class FCLauncher {
         return pluginPath.isEmpty() ? FCLPath.NATIVE_LIB_DIR : pluginPath;
     }
 
+    /**
+     * LWJGL's built-in renderer arguments historically use a bare library name;
+     * plugin renderers use an absolute path because their directory is not the
+     * main APK native directory. Keep that distinction at this boundary.
+     */
+    private static String rendererArgumentLibraryPath(Renderer renderer, String libraryName) {
+        return renderer.getPath().isEmpty()
+                ? libraryName : rendererLibraryPath(renderer, libraryName);
+    }
+
+    /**
+     * Resolve a renderer library without confusing a plugin-relative v1 name
+     * with an absolute Android path. A single leading slash followed only by a
+     * file name is the v1/v2 plugin marker; paths with another slash are real
+     * absolute paths and must never be prefixed with the plugin directory.
+     * Bare names belonging to a plugin are always made absolute, even before
+     * Android has extracted them, so they cannot silently select a system GL.
+     */
+    private static String rendererLibraryPath(Renderer renderer, String libraryName) {
+        if (libraryName == null || libraryName.isEmpty()) return libraryName;
+        String pluginPath = renderer.getPath();
+        if (libraryName.startsWith("/")) {
+            if (pluginPath.isEmpty() || libraryName.startsWith(pluginPath + "/")) {
+                return libraryName;
+            }
+            boolean pluginMarker = libraryName.indexOf('/', 1) < 0 && !new File(libraryName).isFile();
+            return pluginMarker ? pluginPath + libraryName : libraryName;
+        }
+        String basePath = rendererLibPath(renderer);
+        File candidate = basePath == null || basePath.isEmpty()
+                ? new File(libraryName) : new File(basePath, libraryName);
+        return candidate.isFile() || !pluginPath.isEmpty()
+                ? candidate.getAbsolutePath() : libraryName;
+    }
+
     private static void addRendererEnvInner(FCLConfig config, HashMap<String, String> envMap) {
         Renderer renderer = config.getRenderer();
         if (!renderer.getPath().isEmpty()) {
             if (!renderer.getPojavRendererId().isEmpty()) {
                 envMap.put("POJAV_RENDERER", renderer.getPojavRendererId());
             }
-            String eglName = renderer.getEglName();
-            if (eglName.startsWith("/")) {
-                eglName = renderer.getPath() + eglName;
-            }
             List<String> envList;
-            envMap.put("POJAVEXEC_EGL", eglName);
+            envMap.put("POJAVEXEC_EGL", rendererLibraryPath(renderer, renderer.getEglName()));
             envList = renderer.getPojavEnv();
             if (envList != null) {
                 envList.forEach(env -> {
-                    String[] split = env.split("=");
-                    if (split[0].equals("DLOPEN") || split.length < 2) {
+                    String[] split = env.split("=", 2);
+                    if (split.length < 2 || split[0].equals("DLOPEN")) {
                         return;
                     }
-                    if (split[0].equals("LIB_MESA_NAME")) {
-                        envMap.put(split[0], renderer.getPath() + "/" + split[1]);
-                    } else if (split[0].equals("MESA_LIBRARY")) {
-                        envMap.put(split[0], renderer.getPath() + "/" + split[1]);
+                    String key = split[0];
+                    String value = split[1];
+                    if (key.equals("LIB_MESA_NAME") || key.equals("MESA_LIBRARY")
+                            || key.equals("LIBGL_EGL") || key.equals("POJAVEXEC_EGL")
+                            || key.equals("SENTRIX_LEGACY_LIBRARY")) {
+                        envMap.put(key, rendererLibraryPath(renderer, value));
                     } else {
-                        envMap.put(split[0], split[1]);
+                        // SENTRIX_EGL/SENTRIX_GLES name the host EGL/GLES backend,
+                        // not a library shipped in the renderer plugin directory.
+                        envMap.put(key, value);
                     }
                 });
             }
@@ -650,32 +679,38 @@ public class FCLauncher {
     }
 
     private static void setupGraphicAndSoundEngine(FCLConfig config, FCLBridge bridge) {
+        Renderer renderer = config.getRenderer();
         String nativeDir = config.getContext().getApplicationInfo().nativeLibraryDir;
 
         bridge.dlopen(nativeDir + "/libopenal.so");
-        if (!config.getRenderer().getPath().isEmpty()) {
-            List<String> envList = config.getRenderer().getPojavEnv();
-            if (envList != null) {
-                envList.forEach(env -> {
-                    String[] split = env.split("=");
-                    if (split[0].equals("DLOPEN")) {
-                        String[] libs = split[1].split(",");
-                        for (String lib : libs) {
-                            bridge.dlopen(config.getRenderer().getPath() + "/" + lib);
-                        }
+        List<String> envList = renderer.getPojavEnv();
+        if (envList != null) {
+            envList.forEach(env -> {
+                String[] split = env.split("=", 2);
+                if (split.length < 2 || !split[0].equals("DLOPEN")) return;
+                for (String lib : split[1].split(",")) {
+                    String libPath = rendererLibraryPath(renderer, lib.trim());
+                    if (!libPath.startsWith("/")) {
+                        String basePath = rendererLibPath(renderer);
+                        if (basePath == null || basePath.isEmpty()) basePath = nativeDir;
+                        libPath = basePath + "/" + libPath;
                     }
-                });
-            }
-            long handle = bridge.dlopen(config.getRenderer().getGLPath());
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                try {
-                    Os.setenv("RENDERER_HANDLE", handle + "", true);
-                } catch (ErrnoException ignore) {
+                    bridge.dlopen(libPath);
                 }
+            });
+        }
+        String glPath = rendererLibraryPath(renderer, renderer.getGlName());
+        if (!glPath.startsWith("/")) {
+            String basePath = rendererLibPath(renderer);
+            if (basePath == null || basePath.isEmpty()) basePath = nativeDir;
+            glPath = basePath + "/" + glPath;
+        }
+        long handle = bridge.dlopen(glPath);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            try {
+                Os.setenv("RENDERER_HANDLE", handle + "", true);
+            } catch (ErrnoException ignore) {
             }
-//            bridge.dlopen(RendererPlugin.getSelected().getPath() + "/" + RendererPlugin.getSelected().getEglName());
-        } else {
-            bridge.dlopen(nativeDir + "/" + config.getRenderer().getGlName());
         }
     }
 
@@ -732,6 +767,9 @@ public class FCLauncher {
 
         // initialize FCLBridge
         FCLBridge bridge = new FCLBridge();
+        // Set this before the worker thread starts so startup logs and mod checks
+        // describe the renderer actually passed in LaunchOptions/FCLConfig.
+        bridge.setRenderer(config.getRenderer().getName());
         bridge.setLogPath(config.getLogDir() + "/" + logName);
         Thread thread = new Thread(() -> {
             try {

@@ -78,7 +78,7 @@ data class PluginPreference(
 
 @Serializable
 data class SkinAnimationSetting(
-    val animationId: String = "walking",
+    val animationId: String = "idle",
     val solidLayerEnabled: Boolean = true,
     val upperBodySeparated: Boolean = true,
     val tapSoundEnabled: Boolean = true,

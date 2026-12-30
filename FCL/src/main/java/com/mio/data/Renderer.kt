@@ -27,6 +27,8 @@ data class Renderer(
         const val ID_NGGL4ES = "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31"
         const val ID_MOBILEGLUES = "acaf8100-bbaf-4d68-b30d-38bf42fcd640"
         const val ID_SFPEW = "f3e4280b-db2e-42e2-95eb-671640b7b0eb"
+        /** Sentrix uses its upstream plugin package id so existing selections survive integration. */
+        const val ID_SENTRIX = "com.astraforge.sentrix"
     }
 
     fun getGLPath(): String {

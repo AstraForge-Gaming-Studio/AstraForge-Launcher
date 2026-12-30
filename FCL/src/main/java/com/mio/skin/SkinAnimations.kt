@@ -51,13 +51,13 @@ object SkinAnimations {
         )
     )
 
-    /** 按 id 创建动画实例，未知 id（含旧版持久化值）回退走路 */
+    /** 按 id 创建动画实例；未知 id 回退到新的 idle 默认，显式保存的 walking 仍保留 */
     fun byId(id: String): PlayerAnimation =
-        entries.firstOrNull { it.id == id }?.factory?.invoke() ?: WalkingAnimation()
+        entries.firstOrNull { it.id == id }?.factory?.invoke() ?: IdleAnimation()
 
     /** 动画实例对应的持久化 id */
     fun idOf(animation: PlayerAnimation): String =
-        entries.firstOrNull { it.type == animation.javaClass }?.id ?: "walking"
+        entries.firstOrNull { it.type == animation.javaClass }?.id ?: "idle"
 }
 
 /** 恢复上次选择的动画与 3D 皮肤层开关（异步读取，读取完成后应用） */

@@ -127,7 +127,9 @@ object RendererPlugin : AbstractPlugin<Renderer>() {
             parseV2(app, metaData)
             return
         }
-        if (metaData.getBoolean(PluginManager.META_PLUGIN, false)) {
+        if (metaData.getBoolean(PluginManager.META_PLUGIN, false) ||
+            metaData.getBoolean(PluginManager.META_ZALITH_PLUGIN, false)
+        ) {
             parseV1(app, metaData)
         }
     }
@@ -135,11 +137,12 @@ object RendererPlugin : AbstractPlugin<Renderer>() {
     private fun parseV1(app: PluginManager.PluginApp, metaData: Bundle) {
         val rendererString = metaData.getString("renderer") ?: return
         val des = metaData.getString("des") ?: return
-        val boatEnvString = metaData.getString("boatEnv") ?: return
+        // ZL2 v1 plugins are not required to declare the launcher-specific boatEnv.
+        val boatEnv = metaData.getString("boatEnv")?.split(":")
         val pojavEnvString = metaData.getString("pojavEnv") ?: return
         val nativeLibraryDir = app.appInfo.nativeLibraryDir
         val renderer = rendererString.split(":")
-        val boatEnv = boatEnvString.split(":")
+        if (renderer.size != 3 || renderer.any { it.isBlank() }) return
         val pojavEnv = pojavEnvString.split(":")
         val minMCVer = metaData.safeGetString("minMCVer") ?: ""
         val maxMCVer = metaData.safeGetString("maxMCVer") ?: ""

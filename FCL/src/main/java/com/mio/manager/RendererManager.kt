@@ -13,6 +13,7 @@ object RendererManager {
     lateinit var RENDERER_ZINK: Renderer
     lateinit var RENDERER_NGGL4ES: Renderer
     lateinit var RENDERER_MOBILEGLUES: Renderer
+    lateinit var RENDERER_SENTRIX: Renderer
     private var isInit = false
 
     @JvmStatic
@@ -97,18 +98,56 @@ object RendererManager {
             ""
         )
 
+        // Sentrix is bundled in this APK as well as being available as an external
+        // renderer plugin. Keep the upstream package id so a previously saved
+        // plugin selection continues to resolve to the same entry. The native
+        // directory is deliberately non-empty: it makes the launch chain use
+        // absolute Sentrix paths instead of accidentally selecting system GL/EGL.
+        RENDERER_SENTRIX = Renderer(
+            name = "Sentrix",
+            des = context.getString(R.string.settings_fcl_renderer_sentrix),
+            glName = "libsentrix.so",
+            eglName = "libsentrix.so",
+            path = context.applicationInfo.nativeLibraryDir,
+            boatEnv = null,
+            pojavEnv = listOf(
+                "LIBGL_ES=3",
+                "POJAV_RENDERER=opengles3",
+                "LIBGL_EGL=libsentrix.so",
+                "POJAVEXEC_EGL=libsentrix.so",
+                "SENTRIX_PROFILE=low",
+                "SENTRIX_LEGACY=auto",
+                "SENTRIX_LEGACY_LIBRARY=libsentrix_legacy.so",
+                "LIBGL_NOBANNER=1",
+                "SENTRIX_INDEX_CACHE_KB=1024",
+                "SENTRIX_SHADER_CACHE_KB=2048"
+            ),
+            id = Renderer.ID_SENTRIX,
+            minMCver = "1.17",
+            pojavRendererId = "opengles3",
+            // The only verified bundled binary is the 0.1.0 APK currently in
+            // the workspace. Do not present it as the 1.1.0 release.
+            source = "Bundled Sentrix 0.1.0"
+        )
+
         RendererPlugin.init(context)
         addRenderer()
         DriverPlugin.init(context)
     }
 
     private fun addRenderer() {
+        val plugins = RendererPlugin.rendererList
+        // Prefer an installed Sentrix plugin when present, otherwise use the
+        // bundled implementation. In either case Sentrix is the first global
+        // choice and the same id is never shown twice.
+        val sentrix = plugins.firstOrNull { it.id == Renderer.ID_SENTRIX } ?: RENDERER_SENTRIX
+        rendererList.add(sentrix)
         rendererList.add(RENDERER_NGGL4ES)
         rendererList.add(RENDERER_GL4ES)
         rendererList.add(RENDERER_VGPU)
         rendererList.add(RENDERER_ZINK)
         rendererList.add(RENDERER_MOBILEGLUES)
-        rendererList.addAll(RendererPlugin.rendererList)
+        rendererList.addAll(plugins.filterNot { it.id == Renderer.ID_SENTRIX })
     }
 
     fun refresh(context: Context) {
@@ -120,8 +159,8 @@ object RendererManager {
     /** 原位替换同 id 的插件渲染器实例（v2 环境变量配置变化后调用），已初始化时才生效 */
     fun replaceRenderer(renderer: Renderer) {
         if (!isInit) return
-        rendererList.removeIf { it.id == renderer.id }
-        rendererList.add(renderer)
+        val index = rendererList.indexOfFirst { it.id == renderer.id }
+        if (index >= 0) rendererList[index] = renderer else rendererList.add(renderer)
     }
 
     /** 按 id 查找渲染器，不存在时返回 null（区别于 [getRenderer] 的 NGGL4ES 兜底） */
