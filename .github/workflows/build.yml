@@ -1,5 +1,8 @@
 name: Build
 
+permissions:
+  contents: write
+
 on:
   pull_request:
   push:
@@ -48,31 +51,12 @@ jobs:
         if: ${{ github.repository_owner != 'FCL-Team' || github.event_name == 'pull_request' }}
         run: |
           chmod +x gradlew
-          set -o pipefail
-          ./gradlew assemblefordebug -Darch=${{ matrix.arch }} --no-daemon 2>&1 | tee build.log
+          ./gradlew :FCL:assembleForDebug -Darch=${{ matrix.arch }} --no-daemon
 
-      - name: Report build errors as annotations
-        if: always()
+      - name: Run control converter tests
+        if: matrix.arch == 'all'
         run: |
-          grep -E '^(e: |FAILURE:|What went wrong|Execution failed|Could not)|error:|Exception' build.log | head -60 | while IFS= read -r line; do
-            echo "::error::$line"
-          done || true
-
-      - name: Inspect generated packages
-        if: always()
-        run: |
-          echo 'APK/AAB files in workspace:'
-          find . -type f \( -name '*.apk' -o -name '*.aab' \) -printf '%p %s bytes\n' | head -50 || true
-          echo 'FCL build directory:'
-          find FCL/build -maxdepth 4 -type f -printf '%p %s bytes\n' 2>/dev/null | head -50 || true
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: build-log-${{matrix.arch}}
-          path: build.log
-          if-no-files-found: warn
+          ./gradlew :FCL:testFordebugUnitTest --tests com.mio.controlconverter.PojavControlConverterTest -Darch=all --no-daemon
 
       - name: Upload apk
         uses: actions/upload-artifact@v6
@@ -81,3 +65,16 @@ jobs:
           path: '**/*.apk'
           if-no-files-found: error
         #  retention-days: 1
+
+      - name: Publish universal debug APK
+        if: matrix.arch == 'all' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(find FCL/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          test -n "$apk"
+          if gh release view debug-apk >/dev/null 2>&1; then
+            gh release upload debug-apk "$apk" --clobber
+          else
+            gh release create debug-apk "$apk" --title "AstraForge Launcher debug APK" --notes "Debug build of AstraForge Launcher with Mojo/Pojav control layout support."
+          fi
