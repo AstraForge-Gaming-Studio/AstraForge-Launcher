@@ -46,6 +46,34 @@ internal class PetLibPoseBridge(private val player: PlayerModel) {
         )
     }
 
+    /** Writes [frame] back onto the player parts (inverse of [frame]) for the GPU renderer. */
+    fun apply(frame: AnimFrame) {
+        set(player.body, frame.bodyRot, frame.bodyPos)
+        set(player.head, frame.headRot, Vec3(0f, frame.headPos, 0f))
+        set(player.leftArm, frame.arms[0], frame.armOffsets[0])
+        set(player.rightArm, frame.arms[1], frame.armOffsets[1])
+        set(player.leftLeg, frame.legs[0], frame.legOffsets[0])
+        set(player.rightLeg, frame.legs[1], frame.legOffsets[1])
+        player.cape.rotationX = frame.capeX
+        frame.capeZ?.let { player.cape.rotationZ = it }
+        player.rootRotationX = -frame.rootRot.x
+        player.rootRotationY = frame.rootRot.y
+        // Roll is applied by the renderer, around the feet.
+        player.rootRotationZ = 0f
+        player.rootX = -frame.rootOffset.x
+        player.rootY = frame.rootOffset.y
+        player.rootZ = -frame.rootOffset.z
+    }
+
+    private fun set(part: PlayerModel.Part, rotation: Vec3, offset: Vec3?) {
+        part.rotationX = -rotation.x
+        part.rotationY = rotation.y
+        part.rotationZ = -rotation.z
+        part.posX = part.baseX - (offset?.x ?: 0f)
+        part.posY = part.baseY + (offset?.y ?: 0f)
+        part.posZ = part.baseZ - (offset?.z ?: 0f)
+    }
+
     private fun rotation(part: PlayerModel.Part): Vec3 = Vec3(
         -part.rotationX,
         part.rotationY,
