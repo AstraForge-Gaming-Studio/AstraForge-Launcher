@@ -10,7 +10,7 @@ import android.util.Log
 import android.widget.Toast
 import com.movtery.petlib.ArmModel
 import com.movtery.petlib.PetLibRuntime
-import com.movtery.petlib.PetReaction
+import com.movtery.petlib.PetWalkaway
 import com.movtery.petlib.engine.PetModel
 import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.util.skin.InvalidSkinException
@@ -136,11 +136,9 @@ class SkinRenderer @JvmOverloads constructor(
     private var surfaceHeight = 0
     private var petFrameAlpha = 1f
     private var petOffsetX = 0f
-    private var petOffsetY = 0f
 
-    private enum class PetPhase { IDLE, ANGRY, LEAVING, AWAY, RETURNING }
-    private var petPhase = PetPhase.IDLE
-    private var petPhaseElapsed = 0f
+    /** Running walk-away scene, null while the player just stands there. Render thread only. */
+    private var walkaway: PetWalkaway? = null
 
     @Volatile
     private var petReactionRequested = false
@@ -204,6 +202,7 @@ class SkinRenderer @JvmOverloads constructor(
 
     /** 点按压扁：模型 Y 向压缩、XZ 鼓出的弹簧脉冲 */
     fun squashTap() {
+        if (petReactionBusy) return
         squashStart = elapsed
         if (petLibEnabled) petSquashRequested = true
         registerPetTap()
@@ -404,7 +403,8 @@ class SkinRenderer @JvmOverloads constructor(
                 if (model.slim) ArmModel.Slim else ArmModel.Classic,
             )
             created.setCustomPoseProvider { _ ->
-                synchronized(poseLock) { poseBridge.frame() }
+                val idle = synchronized(poseLock) { poseBridge.frame() }
+                walkaway?.pose(idle) ?: idle
             }
             created.setSuperSample(1f)
             created.setOuterLayer(overlayEnabled)
@@ -451,93 +451,69 @@ class SkinRenderer @JvmOverloads constructor(
     }
 
     private fun resetPetReaction() {
-        petPhase = PetPhase.IDLE
-        petPhaseElapsed = 0f
+        walkaway = null
         petReactionRequested = false
         petReactionBusy = false
         petSquashRequested = false
         petFrameAlpha = 1f
         petOffsetX = 0f
-        petOffsetY = 0f
         synchronized(petTapLock) { petTapTimes.clear() }
     }
 
     private fun consumePetReactionRequest() {
         if (!petReactionRequested) return
         petReactionRequested = false
-        val pet = petModel
-        if (pet == null) {
+        if (petModel == null) {
             resetPetReaction()
             return
         }
-        petPhase = PetPhase.ANGRY
-        petPhaseElapsed = 0f
-        petFrameAlpha = 1f
-        petOffsetX = 0f
-        petOffsetY = 0f
-        pet.playReaction(PetReaction.Angry)
+        // The scene always starts from the front, whatever angle the user dragged to.
+        recentering = false
+        rotationX = 0f
+        rotationY = 0f
+        walkaway = PetWalkaway(measureHalfWidthNdc())
         SkinTapSound.playAngry()
     }
 
-    /** Anger -> exit -> 2.5 seconds away -> yawn/annoyed return. */
+    /** Half of the model's on-screen width (NDC), read from the last rendered frame's alpha. */
+    private fun measureHalfWidthNdc(): Float {
+        val width = surfaceWidth
+        if (width <= 0 || petFramePixels.size != width * surfaceHeight * 4) return PET_DEFAULT_HALF_WIDTH
+        var min = width
+        var max = -1
+        for (index in 3 until petFramePixels.size step 4) {
+            if (petFramePixels[index].toInt() != 0) {
+                val x = (index / 4) % width
+                if (x < min) min = x
+                if (x > max) max = x
+            }
+        }
+        return if (max < min) PET_DEFAULT_HALF_WIDTH else (max - min + 1f) / width
+    }
+
     private fun updatePetReaction(deltaSeconds: Float) {
-        if (petPhase == PetPhase.IDLE) return
-        val dt = deltaSeconds.coerceIn(0f, 0.25f)
-        petPhaseElapsed += dt
-        when (petPhase) {
-            PetPhase.IDLE -> Unit
-            PetPhase.ANGRY -> {
-                if (petPhaseElapsed >= PET_ANGRY_DURATION) {
-                    petPhase = PetPhase.LEAVING
-                    petPhaseElapsed = 0f
-                    SkinTapSound.playLeave()
-                }
-            }
-            PetPhase.LEAVING -> {
-                val p = (petPhaseElapsed / PET_TRANSITION_DURATION).coerceIn(0f, 1f)
-                val eased = p * p * (3f - 2f * p)
-                petFrameAlpha = 1f - eased
-                petOffsetX = 2.4f * eased
-                petOffsetY = 0.35f * eased
-                if (p >= 1f) {
-                    petPhase = PetPhase.AWAY
-                    petPhaseElapsed = 0f
-                    petFrameAlpha = 0f
-                }
-            }
-            PetPhase.AWAY -> {
-                petFrameAlpha = 0f
-                if (petPhaseElapsed >= PET_AWAY_DURATION) {
-                    petPhase = PetPhase.RETURNING
-                    petPhaseElapsed = 0f
-                    petModel?.playReaction(PetReaction.Yawn)
-                    SkinTapSound.playYawn()
-                }
-            }
-            PetPhase.RETURNING -> {
-                val p = (petPhaseElapsed / PET_TRANSITION_DURATION).coerceIn(0f, 1f)
-                val eased = p * p * (3f - 2f * p)
-                petFrameAlpha = eased
-                petOffsetX = 2.4f * (1f - eased)
-                petOffsetY = 0.35f * (1f - eased)
-                if (petPhaseElapsed >= PET_RETURN_DURATION) {
-                    petPhase = PetPhase.IDLE
-                    petPhaseElapsed = 0f
-                    petReactionBusy = false
-                    petFrameAlpha = 1f
-                    petOffsetX = 0f
-                    petOffsetY = 0f
-                }
-            }
+        val scene = walkaway ?: return
+        scene.advance(deltaSeconds)
+        when (scene.takeCue()) {
+            PetWalkaway.Cue.Leave -> SkinTapSound.playLeave()
+            PetWalkaway.Cue.Yawn -> SkinTapSound.playYawn()
+            null -> Unit
+        }
+        // Dragging is ignored while the scene owns the body's direction.
+        rotationX = 0f
+        rotationY = 0f
+        petOffsetX = scene.offsetX
+        petFrameAlpha = if (scene.visible) 1f else 0f
+        if (scene.finished) {
+            walkaway = null
+            petOffsetX = 0f
+            petFrameAlpha = 1f
+            petReactionBusy = false
         }
     }
 
     private fun renderPetFrame(pet: PetModel, deltaSeconds: Float): Boolean {
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return true
-        if (petPhase == PetPhase.AWAY) {
-            petFrameAlpha = 0f
-            return true
-        }
         val pixelCount = surfaceWidth * surfaceHeight * 4
         if (petFramePixels.size != pixelCount) {
             petFramePixels = ByteArray(pixelCount)
@@ -549,7 +525,7 @@ class SkinRenderer @JvmOverloads constructor(
         try {
             pet.setCameraDistance((1f / scale).coerceIn(0.35f, 2f))
             pet.setOuterLayer(overlayEnabled)
-            pet.setModelYaw(Math.toRadians(rotationY.toDouble()).toFloat())
+            pet.setModelYaw(walkaway?.yaw ?: Math.toRadians(rotationY.toDouble()).toFloat())
             pet.setModelPitch(Math.toRadians(rotationX.toDouble()).toFloat())
             pet.setLauncherCamera(FOV, cameraDistance())
             if (petSquashRequested) {
@@ -604,7 +580,7 @@ class SkinRenderer @JvmOverloads constructor(
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, petTextureId)
         GLES20.glUniform1i(petTextureLocation, 0)
-        GLES20.glUniform2f(petOffsetLocation, petOffsetX, petOffsetY)
+        GLES20.glUniform2f(petOffsetLocation, petOffsetX, 0f)
         GLES20.glUniform1f(petAlphaLocation, petFrameAlpha)
         GLES20.glEnableVertexAttribArray(petPositionLocation)
         GLES20.glEnableVertexAttribArray(petTexCoordLocation)
@@ -906,11 +882,7 @@ class SkinRenderer @JvmOverloads constructor(
         private const val PET_VERTEX_STRIDE = 16
         private const val PET_TAP_COUNT = 3
         private const val PET_TAP_WINDOW_NANOS = 4_000_000_000L
-        // Keep the host phase aligned with Skeleton.playReaction(Angry).
-        private const val PET_ANGRY_DURATION = 0.65f
-        private const val PET_TRANSITION_DURATION = 0.45f
-        private const val PET_AWAY_DURATION = 2.5f
-        private const val PET_RETURN_DURATION = 1.35f
+        private const val PET_DEFAULT_HALF_WIDTH = 0.3f
 
         private const val PET_VERTEX_SHADER = """
             attribute vec2 aPosition;
