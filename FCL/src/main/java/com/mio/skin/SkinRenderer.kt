@@ -6,10 +6,18 @@ import android.graphics.BitmapFactory
 import android.opengl.GLES20
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import android.util.Log
 import android.widget.Toast
+import com.movtery.petlib.ArmModel
+import com.movtery.petlib.PetLibRuntime
+import com.movtery.petlib.PetReaction
+import com.movtery.petlib.engine.PetModel
 import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.util.skin.InvalidSkinException
 import com.tungsten.fclcore.util.skin.NormalizedSkin
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -28,11 +36,16 @@ import kotlin.math.tan
  * 全不透明像素立体化并施加方向光照（环境光 0.70 + 漫反射 0.42），半透明像素回落
  * 零厚度面片（第二遍关深度写绘制）；关闭时第二层整体回落原版面片。
  */
-class SkinRenderer(context: Context) {
+class SkinRenderer @JvmOverloads constructor(
+    context: Context,
+    private val petLibEnabled: Boolean = false,
+) {
 
     private val appContext = context.applicationContext
 
     private val model = PlayerModel()
+    private val poseBridge = PetLibPoseBridge(model)
+    private val poseLock = Any()
 
     /** 当前播放的动画（默认 idle；显式选择 walking 仍然受支持） */
     var animation: PlayerAnimation = IdleAnimation()
@@ -57,7 +70,7 @@ class SkinRenderer(context: Context) {
     private var squashStart = -1f
 
     /** 当前绑定的皮肤/披风位图，皮肤为归一化后的布局（surface 重建时 onSurfaceCreated 直接重上传） */
-    var texture: Array<Bitmap?> = arrayOf(defaultSkin(), null)
+    var texture: Array<Bitmap?> = arrayOf(loadDefaultSkin(), null)
         private set
 
     // 渲染线程状态
@@ -92,9 +105,56 @@ class SkinRenderer(context: Context) {
     @Volatile
     private var pendingHasUpdate = false
 
+    // PetLib renders offscreen into this renderer's existing EGL surface. Keeping one
+    // surface/thread owner preserves SkinViewer's lifecycle and all existing call sites.
+    private var petModel: PetModel? = null
+    private var petLibFailed = false
+    private var petFramePixels = ByteArray(0)
+    private var petFrameBuffer: ByteBuffer? = null
+    private var petTextureId = 0
+    private var petProgram = 0
+    private var petPositionLocation = 0
+    private var petTexCoordLocation = 0
+    private var petOffsetLocation = 0
+    private var petAlphaLocation = 0
+    private var petTextureLocation = 0
+    private val petVertexBuffer = ByteBuffer.allocateDirect(PET_VERTEX_STRIDE * 4)
+        .order(ByteOrder.nativeOrder())
+        .asFloatBuffer()
+        .apply {
+            put(
+                floatArrayOf(
+                    -1f, 1f, 0f, 0f,
+                    -1f, -1f, 0f, 1f,
+                    1f, 1f, 1f, 0f,
+                    1f, -1f, 1f, 1f,
+                )
+            )
+            position(0)
+        }
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
+    private var petFrameAlpha = 1f
+    private var petOffsetX = 0f
+    private var petOffsetY = 0f
+
+    private enum class PetPhase { IDLE, ANGRY, LEAVING, AWAY, RETURNING }
+    private var petPhase = PetPhase.IDLE
+    private var petPhaseElapsed = 0f
+
+    @Volatile
+    private var petReactionRequested = false
+    @Volatile
+    private var petReactionBusy = false
+    @Volatile
+    private var petSquashRequested = false
+    private val petTapTimes = ArrayDeque<Long>()
+    private val petTapLock = Any()
+
     init {
         // 初始默认皮肤 alex 为 slim 布局，模型须与之匹配，否则手臂贴图采样到透明区域
         model.setSlim(true)
+        if (petLibEnabled) PetLibRuntime.install(appContext)
     }
 
     // ---- 对外 API（任意线程可调）----
@@ -145,15 +205,36 @@ class SkinRenderer(context: Context) {
     /** 点按压扁：模型 Y 向压缩、XZ 鼓出的弹簧脉冲 */
     fun squashTap() {
         squashStart = elapsed
+        if (petLibEnabled) petSquashRequested = true
+        registerPetTap()
+    }
+
+    /** 三次有效单击在四秒内触发一次 anger sequence；双指手势不进入此路径。 */
+    private fun registerPetTap() {
+        synchronized(petTapLock) {
+            if (!petLibEnabled || petReactionBusy) return
+            val now = System.nanoTime()
+            while (petTapTimes.isNotEmpty() && now - petTapTimes.first() > PET_TAP_WINDOW_NANOS) {
+                petTapTimes.removeFirst()
+            }
+            petTapTimes.addLast(now)
+            if (petTapTimes.size >= PET_TAP_COUNT) {
+                petTapTimes.clear()
+                petReactionRequested = true
+                petReactionBusy = true
+            }
+        }
     }
 
     /**
      * 切换动画并重置姿态与进度（语义同 skinview3d 的 viewer.animation setter）。
      */
     fun playAnimation(animation: PlayerAnimation) {
-        this.animation = animation
-        animation.progress = 0f
-        model.resetJoints()
+        synchronized(poseLock) {
+            this.animation = animation
+            animation.progress = 0f
+            model.resetJoints()
+        }
     }
 
     // ---- 渲染线程回调（由 SkinViewer 驱动）----
@@ -162,8 +243,26 @@ class SkinRenderer(context: Context) {
         // EGL context 是新建的：旧 context 的纹理/VBO id 均已失效，先归零再重建
         skinTextureId = 0
         capeTextureId = 0
+        petTextureId = 0
+        petProgram = 0
         model.resetGpuResources()
         program = buildProgram()
+        if (petLibEnabled && !petLibFailed) {
+            try {
+                petProgram = buildPetProgram()
+                petPositionLocation = GLES20.glGetAttribLocation(petProgram, "aPosition")
+                petTexCoordLocation = GLES20.glGetAttribLocation(petProgram, "aTexCoord")
+                petOffsetLocation = GLES20.glGetUniformLocation(petProgram, "uOffset")
+                petAlphaLocation = GLES20.glGetUniformLocation(petProgram, "uAlpha")
+                petTextureLocation = GLES20.glGetUniformLocation(petProgram, "uTexture")
+            } catch (error: Exception) {
+                petLibFailed = true
+                petProgram = 0
+                petModel = null
+                resetPetReaction()
+                Log.w(TAG, "PetLib shader unavailable; using the original renderer", error)
+            }
+        }
         positionLocation = GLES20.glGetAttribLocation(program, "aPosition")
         texCoordLocation = GLES20.glGetAttribLocation(program, "aTexCoord")
         normalLocation = GLES20.glGetAttribLocation(program, "aNormal")
@@ -188,6 +287,8 @@ class SkinRenderer(context: Context) {
         if (width <= 0 || height <= 0) {
             return
         }
+        surfaceWidth = width
+        surfaceHeight = height
         GLES20.glViewport(0, 0, width, height)
         Matrix.perspectiveM(projMatrix, 0, FOV, width.toFloat() / height, NEAR_PLANE, FAR_PLANE)
     }
@@ -208,7 +309,21 @@ class SkinRenderer(context: Context) {
                 recentering = false
             }
         }
-        animation.update(model, deltaSeconds)
+        synchronized(poseLock) {
+            animation.update(model, deltaSeconds)
+        }
+
+        ensurePetModel()
+        consumePetReactionRequest()
+        val pet = petModel
+        if (pet != null) {
+            updatePetReaction(deltaSeconds)
+            if (renderPetFrame(pet, deltaSeconds)) {
+                return
+            }
+            // A PetLib failure falls back to the original renderer, with a clean buffer.
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        }
 
         val distance = cameraDistance()
         Matrix.setLookAtM(viewMatrix, 0, 0f, 0f, distance, 0f, 0f, 0f, 0f, 1f, 0f)
@@ -268,6 +383,273 @@ class SkinRenderer(context: Context) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, capeTextureId)
             drawPart(model.cape)
         }
+    }
+
+    // ---- PetLib offscreen renderer ----
+
+    private fun ensurePetModel() {
+        if (!petLibEnabled || petLibFailed || petModel != null) return
+        try {
+            PetLibRuntime.install(appContext)
+            val skin = texture[0] ?: run {
+                val decoded: Bitmap? = appContext.assets.open("img/alex.png").use {
+                    BitmapFactory.decodeStream(it)
+                }
+                decoded ?: throw IllegalStateException("Default skin is unavailable")
+            }
+            val skinBytes = bitmapToPng(skin)
+                ?: throw IllegalStateException("Could not encode the preview skin")
+            val created = PetModel.createLegacyPreview(
+                skinBytes,
+                if (model.slim) ArmModel.Slim else ArmModel.Classic,
+            )
+            created.setCustomPoseProvider { _ ->
+                synchronized(poseLock) { poseBridge.frame() }
+            }
+            created.setSuperSample(1f)
+            created.setOuterLayer(overlayEnabled)
+            created.setCape(bitmapToPng(texture[1]))
+            petModel = created
+        } catch (error: Exception) {
+            petLibFailed = true
+            resetPetReaction()
+            Log.w(TAG, "PetLib preview unavailable; using the original renderer", error)
+        }
+    }
+
+    private fun loadDefaultSkin(): Bitmap? {
+        val fromAssets = try {
+            appContext.assets.open("img/alex.png").use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
+        if (fromAssets != null) return fromAssets
+        return SkinRenderer::class.java.getResourceAsStream("/assets/img/alex.png")?.use {
+            BitmapFactory.decodeStream(it)
+        }
+    }
+
+    private fun bitmapToPng(bitmap: Bitmap?): ByteArray? {
+        if (bitmap == null) return null
+        val output = ByteArrayOutputStream()
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) return null
+        return output.toByteArray()
+    }
+
+    private fun updatePetLibTextures(skin: Bitmap?, cape: Bitmap?, slim: Boolean) {
+        val pet = petModel ?: return
+        try {
+            val skinBytes = bitmapToPng(skin ?: texture[0]) ?: return
+            pet.setSkin(skinBytes, if (slim) ArmModel.Slim else ArmModel.Classic)
+            pet.setCape(bitmapToPng(cape))
+        } catch (error: Exception) {
+            petLibFailed = true
+            petModel = null
+            resetPetReaction()
+            Log.w(TAG, "PetLib texture update failed; using the original renderer", error)
+        }
+    }
+
+    private fun resetPetReaction() {
+        petPhase = PetPhase.IDLE
+        petPhaseElapsed = 0f
+        petReactionRequested = false
+        petReactionBusy = false
+        petSquashRequested = false
+        petFrameAlpha = 1f
+        petOffsetX = 0f
+        petOffsetY = 0f
+        synchronized(petTapLock) { petTapTimes.clear() }
+    }
+
+    private fun consumePetReactionRequest() {
+        if (!petReactionRequested) return
+        petReactionRequested = false
+        val pet = petModel
+        if (pet == null) {
+            resetPetReaction()
+            return
+        }
+        petPhase = PetPhase.ANGRY
+        petPhaseElapsed = 0f
+        petFrameAlpha = 1f
+        petOffsetX = 0f
+        petOffsetY = 0f
+        pet.playReaction(PetReaction.Angry)
+        SkinTapSound.playAngry()
+    }
+
+    /** Anger -> exit -> 2.5 seconds away -> yawn/annoyed return. */
+    private fun updatePetReaction(deltaSeconds: Float) {
+        if (petPhase == PetPhase.IDLE) return
+        val dt = deltaSeconds.coerceIn(0f, 0.25f)
+        petPhaseElapsed += dt
+        when (petPhase) {
+            PetPhase.IDLE -> Unit
+            PetPhase.ANGRY -> {
+                if (petPhaseElapsed >= PET_ANGRY_DURATION) {
+                    petPhase = PetPhase.LEAVING
+                    petPhaseElapsed = 0f
+                    SkinTapSound.playLeave()
+                }
+            }
+            PetPhase.LEAVING -> {
+                val p = (petPhaseElapsed / PET_TRANSITION_DURATION).coerceIn(0f, 1f)
+                val eased = p * p * (3f - 2f * p)
+                petFrameAlpha = 1f - eased
+                petOffsetX = 2.4f * eased
+                petOffsetY = 0.35f * eased
+                if (p >= 1f) {
+                    petPhase = PetPhase.AWAY
+                    petPhaseElapsed = 0f
+                    petFrameAlpha = 0f
+                }
+            }
+            PetPhase.AWAY -> {
+                petFrameAlpha = 0f
+                if (petPhaseElapsed >= PET_AWAY_DURATION) {
+                    petPhase = PetPhase.RETURNING
+                    petPhaseElapsed = 0f
+                    petModel?.playReaction(PetReaction.Yawn)
+                    SkinTapSound.playYawn()
+                }
+            }
+            PetPhase.RETURNING -> {
+                val p = (petPhaseElapsed / PET_TRANSITION_DURATION).coerceIn(0f, 1f)
+                val eased = p * p * (3f - 2f * p)
+                petFrameAlpha = eased
+                petOffsetX = 2.4f * (1f - eased)
+                petOffsetY = 0.35f * (1f - eased)
+                if (petPhaseElapsed >= PET_RETURN_DURATION) {
+                    petPhase = PetPhase.IDLE
+                    petPhaseElapsed = 0f
+                    petReactionBusy = false
+                    petFrameAlpha = 1f
+                    petOffsetX = 0f
+                    petOffsetY = 0f
+                }
+            }
+        }
+    }
+
+    private fun renderPetFrame(pet: PetModel, deltaSeconds: Float): Boolean {
+        if (surfaceWidth <= 0 || surfaceHeight <= 0) return true
+        if (petPhase == PetPhase.AWAY) {
+            petFrameAlpha = 0f
+            return true
+        }
+        val pixelCount = surfaceWidth * surfaceHeight * 4
+        if (petFramePixels.size != pixelCount) {
+            petFramePixels = ByteArray(pixelCount)
+            petFrameBuffer = null
+        }
+        if (petFrameBuffer == null) {
+            petFrameBuffer = ByteBuffer.allocateDirect(pixelCount).order(ByteOrder.nativeOrder())
+        }
+        try {
+            pet.setCameraDistance((1f / scale).coerceIn(0.35f, 2f))
+            pet.setOuterLayer(overlayEnabled)
+            pet.setModelYaw(Math.toRadians(rotationY.toDouble()).toFloat())
+            pet.setModelPitch(Math.toRadians(rotationX.toDouble()).toFloat())
+            pet.setLauncherCamera(FOV, cameraDistance())
+            if (petSquashRequested) {
+                petSquashRequested = false
+                pet.squashTap(elapsed)
+            }
+            pet.render(surfaceWidth, surfaceHeight, elapsed, deltaSeconds, petFramePixels)
+            val frameBuffer = petFrameBuffer!!
+            frameBuffer.clear()
+            frameBuffer.put(petFramePixels)
+            frameBuffer.position(0)
+            uploadPetFrame(surfaceWidth, surfaceHeight, frameBuffer)
+            drawPetFrame()
+            return true
+        } catch (error: Exception) {
+            petLibFailed = true
+            petModel = null
+            resetPetReaction()
+            Log.w(TAG, "PetLib frame failed; using the original renderer", error)
+            return false
+        }
+    }
+
+    private fun uploadPetFrame(width: Int, height: Int, pixels: ByteBuffer) {
+        if (petTextureId == 0) {
+            val ids = IntArray(1)
+            GLES20.glGenTextures(1, ids, 0)
+            petTextureId = ids[0]
+        }
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, petTextureId)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexImage2D(
+            GLES20.GL_TEXTURE_2D,
+            0,
+            GLES20.GL_RGBA,
+            width,
+            height,
+            0,
+            GLES20.GL_RGBA,
+            GLES20.GL_UNSIGNED_BYTE,
+            pixels,
+        )
+    }
+
+    private fun drawPetFrame() {
+        petVertexBuffer.position(0)
+        GLES20.glUseProgram(petProgram)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, petTextureId)
+        GLES20.glUniform1i(petTextureLocation, 0)
+        GLES20.glUniform2f(petOffsetLocation, petOffsetX, petOffsetY)
+        GLES20.glUniform1f(petAlphaLocation, petFrameAlpha)
+        GLES20.glEnableVertexAttribArray(petPositionLocation)
+        GLES20.glEnableVertexAttribArray(petTexCoordLocation)
+        // The fallback renderer leaves a VBO bound. Client-side buffers require
+        // GL_ARRAY_BUFFER=0, otherwise these pointers are interpreted as VBO offsets.
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        petVertexBuffer.position(0)
+        GLES20.glVertexAttribPointer(
+            petPositionLocation, 2, GLES20.GL_FLOAT, false, PET_VERTEX_STRIDE, petVertexBuffer,
+        )
+        petVertexBuffer.position(2)
+        GLES20.glVertexAttribPointer(
+            petTexCoordLocation, 2, GLES20.GL_FLOAT, false, PET_VERTEX_STRIDE, petVertexBuffer,
+        )
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisableVertexAttribArray(petPositionLocation)
+        GLES20.glDisableVertexAttribArray(petTexCoordLocation)
+        // The fallback renderer shares this EGL context and may use the same
+        // attribute indices, so restore its enabled arrays before returning.
+        GLES20.glEnableVertexAttribArray(positionLocation)
+        GLES20.glEnableVertexAttribArray(texCoordLocation)
+        GLES20.glDisableVertexAttribArray(normalLocation)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+    }
+
+    private fun buildPetProgram(): Int {
+        val vertex = compileShader(GLES20.GL_VERTEX_SHADER, PET_VERTEX_SHADER)
+        val fragment = compileShader(GLES20.GL_FRAGMENT_SHADER, PET_FRAGMENT_SHADER)
+        val linked = GLES20.glCreateProgram()
+        GLES20.glAttachShader(linked, vertex)
+        GLES20.glAttachShader(linked, fragment)
+        GLES20.glLinkProgram(linked)
+        GLES20.glDeleteShader(vertex)
+        GLES20.glDeleteShader(fragment)
+        val status = IntArray(1)
+        GLES20.glGetProgramiv(linked, GLES20.GL_LINK_STATUS, status, 0)
+        if (status[0] == 0) {
+            val log = GLES20.glGetProgramInfoLog(linked)
+            GLES20.glDeleteProgram(linked)
+            throw IllegalStateException("PetLib shader link failed: $log")
+        }
+        return linked
     }
 
     // ---- 内部实现 ----
@@ -401,8 +783,10 @@ class SkinRenderer(context: Context) {
             return
         }
         pendingHasUpdate = false
-        model.setSlim(pendingSlim)
-        pendingSkin?.let {
+        val skin = pendingSkin
+        val slim = pendingSlim
+        model.setSlim(slim)
+        skin?.let {
             skinTextureId = uploadTexture(skinTextureId, it)
             // 用皮肤像素重建体素化第二层（3D 皮肤层开启时的实心渲染网格）
             val pixels = IntArray(it.width * it.height)
@@ -418,6 +802,10 @@ class SkinRenderer(context: Context) {
             capeTextureId = 0
         }
         pendingCape = null
+        if (petLibEnabled && !petLibFailed) {
+            ensurePetModel()
+            updatePetLibTextures(skin ?: texture[0], cape, slim)
+        }
     }
 
     private fun uploadTexture(existing: Int, bitmap: Bitmap): Int {
@@ -514,6 +902,39 @@ class SkinRenderer(context: Context) {
             }
         """
 
+        private const val TAG = "SkinRenderer"
+        private const val PET_VERTEX_STRIDE = 16
+        private const val PET_TAP_COUNT = 3
+        private const val PET_TAP_WINDOW_NANOS = 4_000_000_000L
+        // Keep the host phase aligned with Skeleton.playReaction(Angry).
+        private const val PET_ANGRY_DURATION = 0.65f
+        private const val PET_TRANSITION_DURATION = 0.45f
+        private const val PET_AWAY_DURATION = 2.5f
+        private const val PET_RETURN_DURATION = 1.35f
+
+        private const val PET_VERTEX_SHADER = """
+            attribute vec2 aPosition;
+            attribute vec2 aTexCoord;
+            uniform vec2 uOffset;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_Position = vec4(aPosition + uOffset, 0.0, 1.0);
+                vTexCoord = aTexCoord;
+            }
+        """
+
+        private const val PET_FRAGMENT_SHADER = """
+            precision mediump float;
+            uniform sampler2D uTexture;
+            uniform float uAlpha;
+            varying vec2 vTexCoord;
+            void main() {
+                vec4 color = texture2D(uTexture, vTexCoord);
+                if (color.a < 0.003) discard;
+                gl_FragColor = vec4(color.rgb * uAlpha, color.a * uAlpha);
+            }
+        """
+
         private const val FOV = 50f
         private const val ZOOM = 0.9f
         private const val NEAR_PLANE = 0.5f
@@ -540,8 +961,5 @@ class SkinRenderer(context: Context) {
         private const val SQUASH_PIVOT_Y = -16f
 
         private val FOV_TAN = tan(Math.toRadians(FOV / 2.0)).toFloat()
-
-        private fun defaultSkin(): Bitmap =
-            BitmapFactory.decodeStream(SkinRenderer::class.java.getResourceAsStream("/assets/img/alex.png"))
     }
 }

@@ -70,7 +70,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         hide.setOnClickListener(this);
 
         skinViewer = findViewById(R.id.skin_viewer);
-        renderer = new SkinRenderer(getContext());
+        renderer = new SkinRenderer(getContext(), true);
         skinViewer.setRenderer(renderer, 5f);
         skinLoader = new SkinTextureLoader(renderer);
         skinLoader.load(Accounts.getSelectedAccount(), false);

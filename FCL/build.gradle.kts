@@ -535,6 +535,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
     implementation(project(":ZipFileSystem"))
+    implementation(project(":PetLib"))
     implementation(project(":Terracotta"))
     implementation(libs.commons.io)
     implementation(libs.jelf)

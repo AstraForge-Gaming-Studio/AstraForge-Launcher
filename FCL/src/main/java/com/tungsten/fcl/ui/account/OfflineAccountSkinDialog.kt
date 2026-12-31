@@ -39,7 +39,7 @@ class OfflineAccountSkinDialog(context: Context, private val accountListItem: Ac
         setContentView(binding.root)
         setCancelable(false)
 
-        renderer = SkinRenderer(getContext())
+        renderer = SkinRenderer(getContext(), true)
         binding.skinView.setRenderer(renderer, 5f)
         context.restoreSkinSwitches(renderer)
 

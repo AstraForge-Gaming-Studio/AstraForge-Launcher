@@ -62,7 +62,7 @@ class MicrosoftAccountSkinDialog(
         setContentView(binding.root)
         setCancelable(false)
 
-        renderer = SkinRenderer(context)
+        renderer = SkinRenderer(context, true)
         binding.skinView.setRenderer(renderer, 5f)
         context.restoreSkinSwitches(renderer)
 
