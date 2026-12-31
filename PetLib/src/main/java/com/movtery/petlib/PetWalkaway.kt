@@ -74,8 +74,7 @@ class PetWalkaway(halfWidthNdc: Float) {
             time < T_LEAVE -> 0f
             time < T_AWAY -> exitX * easeIn(span(T_LEAVE, T_AWAY))
             time < T_PEEK -> exitX
-            time < T_DUCK -> lerp(exitX, peekX, smooth(span(T_PEEK, T_PEEK + 0.7f)))
-            time < T_BACK -> lerp(peekX, exitX, smooth(span(T_DUCK, T_GONE)))
+            time < T_BACK -> lerp(exitX, peekX, peekAmount())
             time < T_YAWN -> lerp(exitX, restX, span(T_BACK, T_YAWN))
             time < T_RESUME -> restX
             time < T_HOME -> restX * (1f - easeOut(span(T_RESUME, T_HOME)))
@@ -86,10 +85,18 @@ class PetWalkaway(halfWidthNdc: Float) {
             time < T_PEEK -> smooth(span(T_TURN, T_LEAVE))
             time < T_BACK -> 0f
             time < T_YAWN -> -1f
-            time < T_RESUME -> lerp(-1f, -0.25f, smooth(span(T_YAWN, T_YAWN + 0.4f)))
-            time < T_HOME -> lerp(-0.25f, -1f, smooth(span(T_RESUME, T_RESUME + 0.3f)))
+            time < T_RESUME -> lerp(-1f, -0.05f, smooth(span(T_YAWN, T_YAWN + 0.4f)))
+            time < T_HOME -> lerp(-0.05f, -1f, smooth(span(T_RESUME, T_RESUME + 0.3f)))
             else -> lerp(-1f, 0f, smooth(span(T_HOME, T_HOME + 0.45f)))
         }
+    }
+
+    /** 0 = hidden, 1 = fully peeking: a shy first look, duck back, then a longer one. */
+    private fun peekAmount(): Float {
+        val first = 0.6f * smooth(span(T_PEEK, T_PEEK + 0.35f)) *
+            (1f - smooth(span(T_PEEK + 0.55f, T_PEEK + 0.8f)))
+        val second = smooth(span(T_PEEK + 1f, T_PEEK + 1.55f)) * (1f - smooth(span(T_DUCK, T_GONE)))
+        return first + second
     }
 
     /** Blends the scene pose over the host's [idle] pose. */
@@ -118,13 +125,18 @@ class PetWalkaway(halfWidthNdc: Float) {
                 leftArm = Vec3(0.15f, 0f, -0.3f)
                 rightArm = Vec3(0.15f, 0f, 0.3f)
             }
-            time < T_PEEK -> headX = 0.16f
+            time < T_PEEK -> {
+                // Still sulking: one look back over the shoulder before leaving.
+                val look = bell(span(T_LEAVE + 0.25f, T_LEAVE + 1.15f), 0.35f)
+                headX = 0.16f - 0.06f * look
+                headY = -yaw * 0.75f * look
+            }
             time < T_BACK -> {
                 // Lean in from the edge: head first, then a quick look up and down.
-                val lean = smooth(span(T_PEEK, T_PEEK + 0.7f)) * (1f - smooth(span(T_DUCK, T_GONE)))
+                val lean = peekAmount()
                 roll = PEEK_ROLL * lean
                 headZ = 0.12f * lean
-                headX = sin(span(T_PEEK + 0.9f, T_DUCK) * TAU) * 0.14f
+                headX = sin(span(T_PEEK + 1.6f, T_DUCK) * TAU) * 0.14f
                 leftArm = Vec3.ZERO
                 rightArm = Vec3.ZERO
             }
@@ -152,6 +164,19 @@ class PetWalkaway(halfWidthNdc: Float) {
                 headZ = -0.18f * glance
             }
         }
+
+        // Breathing while standing, a slight weight shift while walking.
+        val breath = sin(time * 2.6f) * (1f - walk)
+        headX += breath * 0.025f + abs(cos(stride)) * 0.04f * walk
+        headZ += sin(stride) * 0.035f * walk
+        leftArm += Vec3(0f, 0f, -0.025f * breath)
+        rightArm += Vec3(0f, 0f, 0.025f * breath)
+
+        // Turning on the spot takes small steps instead of rotating like a statue.
+        val turnIn = bell(span(T_TURN, T_LEAVE))
+        val turnOut = bell(span(T_HOME, T_HOME + 0.45f))
+        leftLeg += Vec3(-0.3f * turnIn - 0.25f * turnOut, 0f, 0f)
+        rightLeg += Vec3(0.2f * turnIn + 0.2f * turnOut, 0f, 0f)
 
         val lift = 12f * (1f - cos(swing * 0.62f))
         return AnimFrame(
@@ -199,7 +224,7 @@ class PetWalkaway(halfWidthNdc: Float) {
 
         /** Root roll that tips the head into the screen while peeking. */
         private const val PEEK_ROLL = -0.42f
-        private const val HAND_X = 2.05f
+        private const val HAND_X = 1.85f
         private const val HAND_Z = -0.55f
 
         /** Ground covered by one full two-step walk cycle, in model units. */
