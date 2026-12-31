@@ -13,6 +13,15 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
     }
 
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+        }
+        create("fordebug") {
+            initWith(getByName("debug"))
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
