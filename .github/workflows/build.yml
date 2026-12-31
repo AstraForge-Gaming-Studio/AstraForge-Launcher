@@ -63,9 +63,10 @@ jobs:
             grep -E 'error:|FAILURE:|What went wrong|Caused by:|Exception|^e:|Unresolved reference|Could not|SDK|NDK' build.log | head -120 | while IFS= read -r line; do
               echo "::error::$line"
             done || true
+            echo "Build log lines: $(wc -l < build.log)"
             echo '--- final Gradle output ---'
             tail -n 100 build.log | while IFS= read -r line; do
-              echo "::error::$line"
+              echo "::error::TAIL $line"
             done
           fi
 
