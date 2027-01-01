@@ -461,7 +461,7 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 if (position != 0) {
                     mode = position == 1 ? AppCompatDelegate.MODE_NIGHT_NO : AppCompatDelegate.MODE_NIGHT_YES;
                 }
-                AppCompatDelegate.setDefaultNightMode(mode);
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
                 // configChanges 含 uiMode 时 AppCompat 不重建 Activity 也不更新 Resources 配置，
                 // 亮暗切换需显式刷新主题控件与背景（ThemeEngine.isNightMode 读 themeMode 设置）
                 ThemeEngine.getInstance().refreshTheme();
