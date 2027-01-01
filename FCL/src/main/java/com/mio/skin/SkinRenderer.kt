@@ -8,12 +8,15 @@ import android.opengl.GLUtils
 import android.opengl.Matrix
 import android.util.Log
 import android.widget.Toast
+import com.movtery.petlib.PetIntro
+import com.movtery.petlib.PetScene
 import com.movtery.petlib.PetWalkaway
 import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.util.skin.InvalidSkinException
 import com.tungsten.fclcore.util.skin.NormalizedSkin
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.sin
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -107,7 +110,14 @@ class SkinRenderer @JvmOverloads constructor(
     private var petRoll = 0f
 
     /** Running walk-away scene, null while the player just stands there. Render thread only. */
-    private var walkaway: PetWalkaway? = null
+    private var walkaway: PetScene? = null
+
+    @Volatile
+    private var introRequested = false
+
+    @Volatile
+    var sceneIsIntro = false
+        private set
 
     @Volatile
     private var petReactionRequested = false
@@ -115,6 +125,23 @@ class SkinRenderer @JvmOverloads constructor(
     private var petReactionBusy = false
     private val petTapTimes = ArrayDeque<Long>()
     private val petTapLock = Any()
+
+    // 供 ForgeEmotes 读取的状态
+    @Volatile
+    var tapSerial = 0
+        private set
+    @Volatile
+    var tapLevel = 0
+        private set
+    @Volatile
+    var sceneClock = -1f
+        private set
+    @Volatile
+    var sceneOffsetX = 0f
+        private set
+    @Volatile
+    var sceneVisible = true
+        private set
 
     init {
         // 初始默认皮肤 alex 为 slim 布局，模型须与之匹配，否则手臂贴图采样到透明区域
@@ -143,6 +170,15 @@ class SkinRenderer @JvmOverloads constructor(
      * 设置当前皮肤/披风位图并触发渲染更新（与 [updateTexture] 等价，保留旧 API 名）。
      */
     fun setTexture(skin: Bitmap?, cape: Bitmap?) = updateTexture(skin, cape)
+
+    /** 开场剧情：下一帧开始播放，期间忽略点按 */
+    fun requestIntro() {
+        if (!petLibEnabled) return
+        introRequested = true
+        petReactionBusy = true
+        sceneVisible = false
+        sceneClock = 0f
+    }
 
     /** 单指拖动旋转，输入为像素增量（已除以屏幕密度）；拖拽期间取消回正 */
     fun rotateStep(dx: Float, dy: Float) {
@@ -182,6 +218,8 @@ class SkinRenderer @JvmOverloads constructor(
                 petTapTimes.removeFirst()
             }
             petTapTimes.addLast(now)
+            tapLevel = petTapTimes.size
+            tapSerial++
             if (petTapTimes.size >= PET_TAP_COUNT) {
                 petTapTimes.clear()
                 petReactionRequested = true
@@ -351,6 +389,8 @@ class SkinRenderer @JvmOverloads constructor(
 
     private fun resetPetReaction() {
         walkaway = null
+        sceneClock = -1f
+        introRequested = false
         petReactionRequested = false
         petReactionBusy = false
         petOffsetX = 0f
@@ -359,6 +399,13 @@ class SkinRenderer @JvmOverloads constructor(
     }
 
     private fun consumePetReactionRequest() {
+        if (introRequested && surfaceWidth > 0 && surfaceHeight > 0) {
+            introRequested = false
+            val halfWidth = cameraDistance() * FOV_TAN * surfaceWidth / surfaceHeight
+            walkaway = PetIntro(8f / halfWidth)
+            sceneIsIntro = true
+            return
+        }
         if (!petReactionRequested) return
         petReactionRequested = false
         if (surfaceWidth <= 0 || surfaceHeight <= 0) {
@@ -371,6 +418,7 @@ class SkinRenderer @JvmOverloads constructor(
         rotationY = 0f
         // Half of the player's 16 unit width, as a fraction of half the view (NDC).
         val halfViewWidth = cameraDistance() * FOV_TAN * surfaceWidth / surfaceHeight
+        sceneIsIntro = false
         walkaway = PetWalkaway(8f / halfViewWidth)
         SkinTapSound.playAngry()
     }
@@ -378,7 +426,7 @@ class SkinRenderer @JvmOverloads constructor(
     private fun updatePetReaction(deltaSeconds: Float) {
         val scene = walkaway ?: return
         scene.advance(deltaSeconds)
-        when (scene.takeCue()) {
+        when ((scene as? PetWalkaway)?.takeCue()) {
             PetWalkaway.Cue.Leave -> SkinTapSound.playLeave()
             PetWalkaway.Cue.Yawn -> SkinTapSound.playYawn()
             null -> Unit
@@ -386,7 +434,12 @@ class SkinRenderer @JvmOverloads constructor(
         val pose = scene.pose(poseBridge.frame())
         poseBridge.apply(pose)
         petRoll = -pose.rootRot.z
-        petOffsetX = scene.offsetX
+        // 生气时气得发抖
+        val shake = if (!sceneIsIntro && scene.clock < 1.1f) sin(scene.clock * 55f) * 0.014f else 0f
+        petOffsetX = scene.offsetX + shake
+        sceneOffsetX = petOffsetX
+        sceneVisible = scene.visible
+        sceneClock = scene.clock
         // Dragging is ignored while the scene owns the body's direction.
         rotationX = 0f
         rotationY = Math.toDegrees(scene.yaw.toDouble()).toFloat()
