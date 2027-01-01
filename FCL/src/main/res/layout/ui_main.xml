@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="10dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -86,15 +87,110 @@
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
-    <com.mio.skin.SkinViewer
-        android:id="@+id/skin_viewer"
-        android:translationX="10dp"
+    <View
+        android:id="@+id/skin_card"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:background="@drawable/bg_forge_stage"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.8"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_percent="0.5" />
+        app:layout_constraintStart_toEndOf="@id/announcement_container"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/customize_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="10dp"
+        android:text="@string/forge_customize"
+        android:textColor="@color/forge_text"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="@id/skin_card"
+        app:layout_constraintTop_toTopOf="@id/skin_card" />
+
+    <TextView
+        android:id="@+id/customize_sub"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="14dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintEnd_toStartOf="@id/wallpaper"
+        app:layout_constraintHorizontal_bias="0"
+        android:text="@string/forge_customize_sub"
+        android:textColor="#D0FFFFFF"
+        android:textSize="10sp"
+        app:layout_constraintStart_toStartOf="@id/customize_title"
+        app:layout_constraintTop_toBottomOf="@id/customize_title" />
+
+    <TextView
+        android:id="@+id/wallpaper"
+        android:layout_width="wrap_content"
+        android:layout_height="28dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/bg_forge_soft"
+        android:gravity="center"
+        android:maxWidth="150dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:paddingHorizontal="10dp"
+        android:textColor="@color/forge_text"
+        android:textSize="10sp"
+        app:layout_constraintEnd_toStartOf="@id/animations"
+        app:layout_constraintTop_toTopOf="@id/animations" />
+
+    <View
+        android:id="@+id/stage_glow"
+        android:layout_width="160dp"
+        android:layout_height="34dp"
+        android:layout_marginBottom="48dp"
+        android:background="@drawable/bg_forge_glow"
+        app:layout_constraintBottom_toBottomOf="@id/skin_card"
+        app:layout_constraintEnd_toEndOf="@id/skin_card"
+        app:layout_constraintStart_toStartOf="@id/skin_card" />
+
+    <TextView
+        android:id="@+id/animations"
+        android:layout_width="wrap_content"
+        android:layout_height="28dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_forge_soft"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:text="@string/forge_animations"
+        android:textColor="@color/forge_text"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="@id/skin_card"
+        app:layout_constraintTop_toTopOf="@id/skin_card" />
+
+    <TextView
+        android:id="@+id/change_skin"
+        android:layout_width="160dp"
+        android:layout_height="36dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_forge_button"
+        android:gravity="center"
+        android:text="@string/forge_change_skin"
+        android:textColor="@color/forge_text"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@id/skin_card"
+        app:layout_constraintEnd_toEndOf="@id/skin_card"
+        app:layout_constraintStart_toStartOf="@id/skin_card" />
+
+    <com.mio.skin.SkinViewer
+        android:id="@+id/skin_viewer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="44dp"
+        android:layout_marginBottom="52dp"
+        app:layout_constraintBottom_toBottomOf="@id/skin_card"
+        app:layout_constraintEnd_toEndOf="@id/skin_card"
+        app:layout_constraintStart_toStartOf="@id/skin_card"
+        app:layout_constraintTop_toTopOf="@id/skin_card" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
