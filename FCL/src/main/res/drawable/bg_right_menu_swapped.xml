@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 左右菜单交换后内容面板贴屏幕左缘，圆角改到右侧 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/ui_bg_color"/>
-    <corners android:topRightRadius="8dp"
-        android:bottomRightRadius="8dp"/>
-</shape>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="6dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/forge_card" />
+        <corners android:radius="14dp" />
+        <stroke android:width="1dp" android:color="@color/forge_stroke" />
+    </shape>
+</inset>

@@ -1,5 +1,10 @@
 package com.tungsten.fcl.activity
 
+import android.animation.ValueAnimator
+import android.animation.ObjectAnimator
+import com.tungsten.fcl.ui.main.LiveWallpapers
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.Drawable
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -230,6 +235,13 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 }
                 goSetting.setOnClickListener(this@MainActivity)
                 start.setOnClickListener(this@MainActivity)
+                // LAUNCH 按钮上周期性扫过的高光
+                start.clipToOutline = true
+                ObjectAnimator.ofFloat(launchShine, View.TRANSLATION_X, -launchShine.width - 100f, start.width * 3f).apply {
+                    duration = 2800
+                    repeatCount = ValueAnimator.INFINITE
+                    start()
+                }
                 start.setOnLongClickListener { view ->
                     // RendererSelectDialog 回调前已把选择写入版本设置（usesGlobal 时实为全局设置），
                     // 旧值须在对话框打开前捕获，取消时回滚才有效
@@ -585,6 +597,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onPause() {
         super.onPause()
         _uiManager?.onPause()
+        binding.videoView.removeCallbacks(wallpaperRotation)
         if (shouldPlayVideo() && binding.videoView.isPlaying) {
             videoPosition = binding.videoView.currentPosition
             binding.videoView.pause()
@@ -594,6 +607,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onResume() {
         super.onResume()
         _uiManager?.onResume()
+        scheduleWallpaper()
         if (shouldPlayVideo() && !binding.videoView.isPlaying) {
             binding.videoView.seekTo(videoPosition)
             binding.videoView.start()
@@ -737,7 +751,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             params.marginEnd = rightMenuWidth
         } else {
             params.width = 0
-            params.matchConstraintPercentWidth = 0.5f
+            params.matchConstraintPercentWidth = -1f
             params.marginEnd = 0
         }
         skin.layoutParams = params
@@ -805,18 +819,20 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         fixSkinViewerPosition(false)
     }
 
-    /** 竖排菜单背景：贴屏幕边缘的一侧为直角，另一侧为圆角，交换后方向镜像 */
+    /** 竖排菜单背景：圆角卡片 */
     private fun updateLeftMenuBackground() {
-        val radius = ConvertUtils.dip2px(this, 8f).toFloat()
-        binding.leftMenu.background = GradientDrawable().apply {
-            setColor(ThemeEngine.getInstance().getTheme().getColor())
+        val card = GradientDrawable().apply {
+            setColor(ContextCompat.getColor(this@MainActivity, R.color.forge_card))
             shape = GradientDrawable.RECTANGLE
-            cornerRadii = if (swapMenus) {
-                floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
-            } else {
-                floatArrayOf(0f, 0f, radius, radius, radius, radius, 0f, 0f)
-            }
+            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 14f).toFloat()
+            setStroke(
+                ConvertUtils.dip2px(this@MainActivity, 1f),
+                ContextCompat.getColor(this@MainActivity, R.color.forge_stroke)
+            )
         }
+        // InsetDrawable 的内边距会自动应用为菜单 padding
+        binding.leftMenu.background =
+            InsetDrawable(card, ConvertUtils.dip2px(this, 6f))
     }
 
     /** 展开下载面板：常规内容向下滑出、面板自上方滑入；右菜单隐藏或尚未布局时静态切换 */
@@ -1252,16 +1268,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         }
     }
 
-    private fun createBackground(): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 8f).toFloat()
-            setStroke(
-                ConvertUtils.dip2px(this@MainActivity, 1f),
-                ThemeEngine.getInstance().getTheme().getColor2()
-            )
-        }
+    private fun createBackground(): Drawable {
+        return ContextCompat.getDrawable(this, R.drawable.bg_forge_launch)!!
     }
 
     private fun playAnim() {
@@ -1347,18 +1355,61 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     fun shouldPlayVideo(): Boolean {
-        return File(FCLPath.LIVE_BACKGROUND_PATH).exists()
+        return videoPath() != null
+    }
+
+    /** 用户自选的动态背景优先，否则用内置壁纸 */
+    private fun videoPath(): String? =
+        if (File(FCLPath.LIVE_BACKGROUND_PATH).exists()) FCLPath.LIVE_BACKGROUND_PATH
+        else LiveWallpapers.currentPath(this)
+
+    private val wallpaperRotation = object : Runnable {
+        override fun run() {
+            nextWallpaper()
+        }
+    }
+
+    private fun scheduleWallpaper() {
+        binding.videoView.removeCallbacks(wallpaperRotation)
+        if (!File(FCLPath.LIVE_BACKGROUND_PATH).exists() && LiveWallpapers.isEnabled(this)) {
+            binding.videoView.postDelayed(wallpaperRotation, 60_000L)
+        }
+    }
+
+    /** 切到下一张内置壁纸，返回其名称；关闭或使用自选背景时返回 null */
+    fun nextWallpaper(): String? {
+        if (File(FCLPath.LIVE_BACKGROUND_PATH).exists() || !LiveWallpapers.isEnabled(this)) return null
+        LiveWallpapers.next(this)
+        videoPosition = 0
+        setupLiveBackground()
+        scheduleWallpaper()
+        return LiveWallpapers.currentName(this)
+    }
+
+    /** 放大铺满屏幕，避免宽屏手机左右留黑边 */
+    private fun cropVideo() {
+        binding.videoView.post {
+            val video = binding.videoView
+            if (video.width == 0 || video.height == 0) return@post
+            val scale = maxOf(
+                binding.background.width.toFloat() / video.width,
+                binding.background.height.toFloat() / video.height
+            )
+            video.scaleX = scale
+            video.scaleY = scale
+        }
     }
 
     fun setupLiveBackground() {
         if (shouldPlayVideo()) {
             binding.videoView.visibility = View.VISIBLE
-            binding.videoView.setVideoPath(FCLPath.LIVE_BACKGROUND_PATH)
+            binding.videoView.setVideoPath(videoPath())
             binding.videoView.setOnPreparedListener {
                 mediaPlayer = it
                 it.isLooping = true
                 setLiveBackgroundVolume()
                 binding.videoView.start()
+                cropVideo()
             }
             binding.videoView.setOnCompletionListener {
                 binding.videoView.seekTo(0)

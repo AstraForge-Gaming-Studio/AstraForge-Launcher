@@ -70,6 +70,14 @@ data class SentrixReleaseInfo(
     val sha256: String
 )
 
+// Version aur APK naam root ki version.properties file se aate hain
+val versionProps = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
+fun versionProp(key: String): String =
+    versionProps.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: error("version.properties me '$key' missing hai")
+
 android {
     namespace = "com.tungsten.fcl"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -115,8 +123,8 @@ android {
         applicationId = "com.afl.mc"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1355
-        versionName = "1.3.5.5"
+        versionCode = versionProp("versionCode").toInt()
+        versionName = versionProp("versionName")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -451,7 +459,7 @@ androidComponents {
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
                 (output.getFilter(ABI)?.identifier ?: "all").let { abi ->
                     output.outputFileName =
-                        "AstraForge-Launcher-${variant.buildType}-${project.android.defaultConfig.versionName}-${abi}.apk"
+                        "${versionProp("apkName")}-${project.android.defaultConfig.versionName}-${abi}.apk"
                 }
             }
         }

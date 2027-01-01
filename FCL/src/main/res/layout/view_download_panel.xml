@@ -22,7 +22,7 @@
             android:singleLine="true"
             android:text="@string/download_manager"
             android:textSize="16sp"
-            app:use_theme_color="true" />
+            android:textColor="@color/forge_text" />
 
         <com.tungsten.fcllibrary.component.view.FCLTextView
             android:id="@+id/speed"
@@ -31,7 +31,7 @@
             android:layout_gravity="start|center_vertical"
             android:singleLine="true"
             android:textSize="12sp"
-            app:use_theme_color="true" />
+            android:textColor="@color/forge_text" />
 
         <com.tungsten.fcllibrary.component.view.FCLImageView
             android:id="@+id/close"
@@ -43,7 +43,7 @@
             android:padding="5dp"
             android:rotation="-90"
             app:no_padding="true"
-            app:use_theme_color="true" />
+            android:textColor="@color/forge_text" />
 
     </FrameLayout>
 
