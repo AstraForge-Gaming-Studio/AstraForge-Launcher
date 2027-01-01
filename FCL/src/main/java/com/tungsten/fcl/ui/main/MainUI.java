@@ -1,5 +1,7 @@
 package com.tungsten.fcl.ui.main;
 
+import com.tungsten.fcl.activity.MainActivity;
+import android.widget.TextView;
 import android.app.Activity;
 import android.content.Context;
 import android.view.View;
@@ -76,8 +78,29 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         skinLoader.load(Accounts.getSelectedAccount(), false);
         // 恢复上次选择的动画与 3D 皮肤层开关
         restoreSkinSettings(getContext(), renderer);
-        // 双指点击模型弹出皮肤模型设置窗口
-        skinViewer.setOnTwoFingerTap(() -> {
+        ForgeHome.attach(getContentView());
+        TextView wallpaper = findViewById(R.id.wallpaper);
+        updateWallpaperChip(wallpaper);
+        wallpaper.setOnClickListener(v -> {
+            MainActivity.getInstance().nextWallpaper();
+            updateWallpaperChip(wallpaper);
+        });
+        wallpaper.setOnLongClickListener(v -> {
+            LiveWallpapers.INSTANCE.setEnabled(getContext(), !LiveWallpapers.INSTANCE.isEnabled(getContext()));
+            MainActivity.getInstance().setupLiveBackground();
+            updateWallpaperChip(wallpaper);
+            return true;
+        });
+        findViewById(R.id.change_skin).setOnClickListener(v -> {
+            // 账户页里每个账户都有换皮肤按钮，复用侧栏账户入口
+            Context context = getContext();
+            if (context instanceof Activity) {
+                View account = ((Activity) context).findViewById(R.id.account);
+                if (account != null) account.performClick();
+            }
+        });
+        // 双指点击模型或 ANIMATIONS 按钮弹出皮肤模型设置窗口
+        Runnable showAnimations = () -> {
             Context context = getContext();
             if (context instanceof Activity && !((Activity) context).isDestroyed() && !((Activity) context).isFinishing()) {
                 new AnimationDialog(context, renderer.getAnimation(), renderer.getOverlayEnabled(), animation -> {
@@ -88,7 +111,9 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
                     saveSkinSettings(context, renderer);
                 }).show();
             }
-        });
+        };
+        skinViewer.setOnTwoFingerTap(showAnimations::run);
+        findViewById(R.id.animations).setOnClickListener(v -> showAnimations.run());
         checkAnnouncement();
 
         // 皮肤渲染随页面挂载/回收恢复与暂停（替代原 onStart/onStop 生命周期）
@@ -149,6 +174,15 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         }
     }
 
+
+    private void updateWallpaperChip(TextView chip) {
+        String name = LiveWallpapers.INSTANCE.currentName(getContext());
+        if (name == null || !LiveWallpapers.INSTANCE.isEnabled(getContext())) {
+            chip.setText(R.string.forge_wallpaper_off);
+        } else {
+            chip.setText("⟳ " + name);
+        }
+    }
 
     private void checkAnnouncement() {
         try {
