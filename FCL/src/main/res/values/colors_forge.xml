@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forge_card">#B8101014</color>
+    <color name="forge_card_soft">#D01C1C21</color>
+    <color name="forge_stroke">#40FFFFFF</color>
+    <color name="forge_text">#FFF4F2F8</color>
+    <color name="forge_text_dim">#FF9B98A8</color>
+    <color name="forge_accent">#FF8B3DFF</color>
+    <color name="forge_accent_dark">#FF4C1D95</color>
+    <color name="forge_stage">#4D0C0C12</color>
+</resources>
