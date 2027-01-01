@@ -49,7 +49,7 @@ public class FCLButton extends AppCompatButton {
                     applyTextColor(ThemeEngine.getInstance().getTheme().getAutoTint());
                 } else {
                     setBackgroundDrawable(drawableNormal);
-                    applyTextColor(ThemeEngine.getInstance().getTheme().getOpaqueLtColor());
+                    applyTextColor(ThemeEngine.getInstance().getTheme().getColor2());
                 }
             } else {
                 setRipple();
@@ -126,7 +126,7 @@ public class FCLButton extends AppCompatButton {
             if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
                 isDown = false;
                 setBackgroundDrawable(drawableNormal);
-                applyTextColor(ThemeEngine.getInstance().getTheme().getLtColor());
+                applyTextColor(ThemeEngine.getInstance().getTheme().getColor2());
             }
         }
         return super.onTouchEvent(event);
@@ -141,7 +141,7 @@ public class FCLButton extends AppCompatButton {
                 }
         };
         int[] color = {
-                ThemeEngine.getInstance().getTheme().getColor()
+                ThemeEngine.getInstance().getTheme().getDkColor()
         };
         setBackgroundTintList(new ColorStateList(state, color));
         applyTextColor(ThemeEngine.getInstance().getTheme().getAutoTint());

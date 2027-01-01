@@ -44,6 +44,22 @@ public class FCLMenuView extends AppCompatImageButton {
         return ConvertUtils.dip2px(getContext(), value);
     }
 
+    private boolean compact;
+
+    /** 非主页时菜单收成只有图标的窄栏 */
+    public void setCompact(boolean value) {
+        if (title == null || compact == value) return;
+        compact = value;
+        int width = dp(value ? 44 : 124);
+        int icon = dp(20);
+        int start = value ? (width - icon) / 2 : dp(10);
+        setPadding(start, dp(9), width - start - icon, dp(9));
+        android.view.ViewGroup.LayoutParams params = getLayoutParams();
+        params.width = width;
+        setLayoutParams(params);
+        invalidate();
+    }
+
     private void refreshLabelStyle() {
         setImageTintList(ColorStateList.valueOf(Color.WHITE));
         GradientDrawable content = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
@@ -61,7 +77,7 @@ public class FCLMenuView extends AppCompatImageButton {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (title == null) return;
+        if (title == null || compact) return;
         float x = dp(38);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setTextSize(dp(12));

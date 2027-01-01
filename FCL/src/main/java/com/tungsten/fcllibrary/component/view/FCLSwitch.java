@@ -33,10 +33,10 @@ public class FCLSwitch extends SwitchCompat {
             };
             int[] color = {
                     ThemeEngine.getInstance().getTheme().getOpaqueDkColor(),
-                    ThemeEngine.getInstance().getTheme().getOpaqueColor()
+                    0xFFB9B6C8
             };
             int[] subColor = {
-                    ThemeEngine.getInstance().getTheme().getOpaqueColor(),
+                    0xFF5B3A9E,
                     Color.GRAY
             };
             setThumbTintList(new ColorStateList(state, color));
