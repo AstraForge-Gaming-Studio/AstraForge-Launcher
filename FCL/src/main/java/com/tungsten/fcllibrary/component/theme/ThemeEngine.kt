@@ -113,15 +113,9 @@ object ThemeEngine {
         notifyThemeChanged()
     }
 
-    /** 亮暗判断：FCL 自身主题模式（0 跟随系统 / 1 强制亮 / 2 强制暗）优先于 uiMode */
+    /** AstraForge 只使用深色界面 */
     @JvmStatic
-    fun isNightMode(context: Context): Boolean {
-        val themeMode =
-            context.getSharedPreferences("launcher", Context.MODE_PRIVATE).getInt("themeMode", 0)
-        if (themeMode == 1) return false
-        if (themeMode == 2) return true
-        return (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    }
+    fun isNightMode(context: Context): Boolean = true
 
     @JvmStatic
     fun getSystemAutoTint(context: Context): Int =

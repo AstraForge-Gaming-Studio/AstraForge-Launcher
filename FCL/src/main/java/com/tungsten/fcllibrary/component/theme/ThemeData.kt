@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import androidx.core.graphics.ColorUtils
 import com.mio.util.ImageUtil
-import com.tungsten.fcl.FCLApp
 import com.tungsten.fcl.R
 import com.tungsten.fcllibrary.util.ConvertUtils
 import kotlinx.coroutines.CoroutineScope
@@ -42,13 +41,13 @@ data class ThemeData(
     val backgroundLt: BitmapDrawable,
     val backgroundDk: BitmapDrawable
 ) {
-    /** 主色的亮色变体（HSV 提亮，浅色背景/按压态用，随当前模式主色动态变化） */
+    /** AstraForge 固定配色：按压态 / 次级卡片 */
     val ltColor: Int
-        get() = deriveColor(getColor(), brighten = true)
+        get() = 0xEB2A2240.toInt()
 
-    /** 主色的暗色变体（HSV 压暗，选中态/进度条等用，随当前模式主色动态变化） */
+    /** 强调色：选中态、进度条等 */
     val dkColor: Int
-        get() = deriveColor(getColor(), brighten = false)
+        get() = 0xFF9D5CFF.toInt()
 
     /** 与主色对比的自动文字色（黑/白） */
     val autoTint: Int
@@ -71,16 +70,10 @@ data class ThemeData(
         get() = dkColor or 0xFF000000.toInt()
 
     /** 按当前亮暗模式取主要主题色（亮色用 [color]，暗色用 [colorDark]） */
-    fun getColor(): Int {
-        val activity = FCLApp.getActivity()
-        return if (activity != null && ThemeEngine.isNightMode(activity)) colorDark else color
-    }
+    fun getColor(): Int = 0xEB17141F.toInt()
 
-    /** 按当前亮暗模式取次要色（亮色用 [color2]，暗色用 [color2Dark]） */
-    fun getColor2(): Int {
-        val activity = FCLApp.getActivity()
-        return if (activity != null && ThemeEngine.isNightMode(activity)) color2Dark else color2
-    }
+    /** 背景上的强调文字色 */
+    fun getColor2(): Int = 0xFFC9A7FF.toInt()
 
     /** 按当前亮暗模式取背景 */
     fun getBackground(context: Context): BitmapDrawable {
