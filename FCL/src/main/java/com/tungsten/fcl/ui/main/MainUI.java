@@ -74,6 +74,9 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         skinViewer = findViewById(R.id.skin_viewer);
         renderer = new SkinRenderer(getContext(), true);
         skinViewer.setRenderer(renderer, 5f);
+        com.mio.skin.ForgeEmotes emotes = findViewById(R.id.emotes);
+        emotes.bind(renderer);
+        ForgeIntro.play(getContentView(), renderer, emotes);
         skinLoader = new SkinTextureLoader(renderer);
         skinLoader.load(Accounts.getSelectedAccount(), false);
         // 恢复上次选择的动画与 3D 皮肤层开关
@@ -82,7 +85,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         TextView wallpaper = findViewById(R.id.wallpaper);
         updateWallpaperChip(wallpaper);
         wallpaper.setOnClickListener(v -> {
-            MainActivity.getInstance().nextWallpaper();
+            if (MainActivity.getInstance().nextWallpaper() != null) emotes.react("Ooh, nice view! 🤩");
             updateWallpaperChip(wallpaper);
         });
         wallpaper.setOnLongClickListener(v -> {
@@ -92,6 +95,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
             return true;
         });
         findViewById(R.id.change_skin).setOnClickListener(v -> {
+            emotes.react("New look? Yes please! 😎");
             // 账户页里每个账户都有换皮肤按钮，复用侧栏账户入口
             Context context = getContext();
             if (context instanceof Activity) {
@@ -113,7 +117,10 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
             }
         };
         skinViewer.setOnTwoFingerTap(showAnimations::run);
-        findViewById(R.id.animations).setOnClickListener(v -> showAnimations.run());
+        findViewById(R.id.animations).setOnClickListener(v -> {
+            emotes.react("Showtime! 🕺");
+            showAnimations.run();
+        });
         checkAnnouncement();
 
         // 皮肤渲染随页面挂载/回收恢复与暂停（替代原 onStart/onStop 生命周期）
