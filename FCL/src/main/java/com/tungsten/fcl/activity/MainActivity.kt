@@ -1,5 +1,6 @@
 package com.tungsten.fcl.activity
 
+import android.widget.TextView
 import android.animation.ValueAnimator
 import android.animation.ObjectAnimator
 import com.tungsten.fcl.ui.main.LiveWallpapers
@@ -158,6 +159,22 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     /** 是否有下载任务（收起面板时用于决定波浪指示器显隐） */
     private var hasTasks = false
+    private var onHomePage = true
+    private var rightMenuHiddenByUser = false
+
+    /** 主页是三栏；其他页面收起右栏、左栏变图标条，让内容占满。下载任务进行时保留右栏显示进度 */
+    private fun applyShell() {
+        binding.apply {
+            leftMenu.forEach { (it as? FCLMenuView)?.setCompact(!onHomePage) }
+            val logo = leftMenu.findViewById<TextView>(R.id.menu_logo)
+            logo.text = if (onHomePage) getString(R.string.forge_logo) else "AF"
+            logo.layoutParams = logo.layoutParams.apply {
+                width = ConvertUtils.dip2px(this@MainActivity, if (onHomePage) 124f else 44f)
+            }
+            val show = if (onHomePage) !rightMenuHiddenByUser else hasTasks || downloadPanelOpen
+            rightMenu.visibility = if (show) View.VISIBLE else View.GONE
+        }
+    }
 
     /** 通知点击进入后待执行的"定位到下载页"请求（uiManager 初始化前先排队） */
     private var pendingOpenDownload = false
@@ -294,6 +311,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 uiManager.init()
                 // 滑动切换页面时同步左侧菜单高亮与标题（复用 setSelected 触发 onSelect 的机制）
                 uiManager.pageSelectedListener = { position ->
+                    onHomePage = position == 0
+                    applyShell()
                     when (position) {
                         0 -> {
                             refreshMenuView(home)
@@ -480,6 +499,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             DownloadManager.tasks.collect { tasks ->
                 binding.downloadPanel.updateTasks(tasks)
                 hasTasks = tasks.isNotEmpty()
+                if (!onHomePage) applyShell()
                 if (tasks.isEmpty()) {
                     if (downloadPanelOpen) closeDownloadPanel()
                     else binding.downloadWaveProgress.visibility = View.GONE
@@ -574,9 +594,15 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                             // 交换后菜单在左侧，右滑显示、左滑隐藏
                             val show = if (swapMenus) dx > 0 else dx < 0
                             if (show) {
-                                if (binding.rightMenu.visibility != View.VISIBLE) showRightMenu()
+                                if (binding.rightMenu.visibility != View.VISIBLE) {
+                                    rightMenuHiddenByUser = false
+                                    showRightMenu()
+                                }
                             } else {
-                                if (binding.rightMenu.isVisible) hideRightMenu()
+                                if (binding.rightMenu.isVisible) {
+                                    rightMenuHiddenByUser = true
+                                    hideRightMenu()
+                                }
                             }
                         }
                     }
@@ -1272,50 +1298,16 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         return ContextCompat.getDrawable(this, R.drawable.bg_forge_launch)!!
     }
 
+    /** 开场：所有深色面板从上方掉下来并弹跳归位 */
     private fun playAnim() {
         binding.apply {
-            val speed = ThemeEngine.getInstance().getTheme().animationSpeed
-            // 入场方向随菜单位置镜像：菜单从所在屏幕边缘滑入
-            val menuOffset = if (swapMenus) 100f else -100f
-            AnimUtil.playTranslationX(
-                listOf(leftMenu),
-                speed * 100L,
-                menuOffset,
-                0f
-            ).forEach {
-                it.interpolator(BounceInterpolator()).start()
-            }
-            AnimUtil.playTranslationX(
-                listOf(rightMenu),
-                speed * 100L,
-                -menuOffset,
-                0f
-            ).forEach {
-                it.interpolator(BounceInterpolator()).start()
-            }
-            AnimUtil.playTranslationY(
-                listOf(start, versionCard),
-                speed * 100L,
-                -200f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-            AnimUtil.playTranslationY(
-                listOf(home, manage, download, controller, multiplayer, setting, back),
-                speed * 100L,
-                -300f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-            AnimUtil.playTranslationX(
-                listOf(home, manage, download, controller, multiplayer, setting, back),
-                speed * 100L,
-                menuOffset,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
+            listOf(leftMenu, rightMenu, versionCard, start).forEachIndexed { index, view ->
+                view.translationY = -resources.displayMetrics.heightPixels.toFloat()
+                view.animate().translationY(0f)
+                    .setStartDelay(index * 140L)
+                    .setDuration(900L)
+                    .setInterpolator(BounceInterpolator())
+                    .start()
             }
         }
     }
@@ -1395,6 +1387,9 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 binding.background.width.toFloat() / video.width,
                 binding.background.height.toFloat() / video.height
             )
+            // VideoView 按视频比例收缩后并不居中，需先平移到屏幕中心再放大
+            video.translationX = (binding.background.width - video.width) / 2f - video.left
+            video.translationY = (binding.background.height - video.height) / 2f - video.top
             video.scaleX = scale
             video.scaleY = scale
         }

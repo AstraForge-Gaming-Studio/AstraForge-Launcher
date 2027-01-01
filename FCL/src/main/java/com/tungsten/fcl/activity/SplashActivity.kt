@@ -1,5 +1,7 @@
 package com.tungsten.fcl.activity
 
+import android.view.View
+import kotlinx.coroutines.delay
 import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -130,10 +132,23 @@ class SplashActivity : FCLActivity() {
                 initState()
             }.await()
             if (lwjgl && cacio && cacio17 && java8 && java17 && java21 && java25 && jna) {
+                showBrand()
+                delay(1600L)
                 enterLauncher()
             } else {
                 start()
             }
+        }
+    }
+
+    /** 启动画面：logo 淡入放大 */
+    private fun showBrand() {
+        binding.brand.apply {
+            visibility = View.VISIBLE
+            alpha = 0f
+            scaleX = 0.85f
+            scaleY = 0.85f
+            animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(600).start()
         }
     }
 
