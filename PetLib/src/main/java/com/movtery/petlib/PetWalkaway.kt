@@ -16,7 +16,7 @@ import kotlin.math.sin
  * [visible] and [pose]. [halfWidthNdc] is half of the model's on-screen width in NDC
  * (the view is 2 units wide), so the exit and peek positions fit any view size or zoom.
  */
-class PetWalkaway(halfWidthNdc: Float) {
+class PetWalkaway(halfWidthNdc: Float) : PetScene {
 
     enum class Cue { Leave, Yawn }
 
@@ -29,26 +29,29 @@ class PetWalkaway(halfWidthNdc: Float) {
     private val restX = exitX * 0.45f
 
     private var time = 0f
+
+    /** Seconds since the scene started. */
+    override val clock: Float get() = time
     private var cue: Cue? = null
 
     /** Horizontal screen offset in NDC, 0 = home position. */
-    var offsetX = 0f
+    override var offsetX = 0f
         private set
 
     /** Body yaw in radians, 0 = facing the user. */
-    var yaw = 0f
+    override var yaw = 0f
         private set
 
-    var visible = true
+    override var visible = true
         private set
 
-    var finished = false
+    override var finished = false
         private set
 
     private var stride = 0f
     private var walk = 0f
 
-    fun advance(deltaSeconds: Float) {
+    override fun advance(deltaSeconds: Float) {
         val before = time
         time = min(time + deltaSeconds.coerceIn(0f, 0.1f), END)
         if (before < T_TURN && time >= T_TURN) cue = Cue.Leave
@@ -100,7 +103,7 @@ class PetWalkaway(halfWidthNdc: Float) {
     }
 
     /** Blends the scene pose over the host's [idle] pose. */
-    fun pose(idle: AnimFrame): AnimFrame {
+    override fun pose(idle: AnimFrame): AnimFrame {
         val weight = smooth((time / 0.25f).coerceIn(0f, 1f)) * (1f - smooth(span(END - 0.5f, END)))
 
         var headX = 0f
