@@ -4,18 +4,21 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- tabMode=scrollable：TabLayout 自身即 HorizontalScrollView，页签溢出时可拖动滚动，选中的页签自动滚入视野 -->
     <com.tungsten.fcllibrary.component.view.FCLTabLayout
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/bg_tab_top_rounded"
         app:follow_theme="true"
+        app:layout_constraintTop_toTopOf="parent"
         app:tabInlineLabel="true"
         app:tabMode="scrollable"
         app:tabTextAppearance="@style/TabTextAppearance"
-        app:tabUnboundedRipple="false"
-        android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:tabUnboundedRipple="false">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -63,19 +66,9 @@
 
     <com.tungsten.fcllibrary.component.view.FCLUILayout
         android:id="@+id/container"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        app:layout_constraintEnd_toStartOf="@id/rail"
-        app:layout_constraintStart_toStartOf="parent" />
-
-    <com.mio.ui.view.ForgeRail
-        android:id="@+id/rail"
-        android:layout_width="124dp"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_margin="6dp"
-        android:background="@drawable/bg_forge_card"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/tab_layout" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

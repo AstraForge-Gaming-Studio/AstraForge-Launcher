@@ -167,6 +167,17 @@
         app:layout_constraintEnd_toEndOf="@id/skin_card"
         app:layout_constraintTop_toTopOf="@id/skin_card" />
 
+    <com.mio.skin.SkinViewer
+        android:id="@+id/skin_viewer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="44dp"
+        android:layout_marginBottom="52dp"
+        app:layout_constraintBottom_toBottomOf="@id/skin_card"
+        app:layout_constraintEnd_toEndOf="@id/skin_card"
+        app:layout_constraintStart_toStartOf="@id/skin_card"
+        app:layout_constraintTop_toTopOf="@id/skin_card" />
+
     <TextView
         android:id="@+id/change_skin"
         android:layout_width="160dp"
@@ -181,17 +192,6 @@
         app:layout_constraintBottom_toBottomOf="@id/skin_card"
         app:layout_constraintEnd_toEndOf="@id/skin_card"
         app:layout_constraintStart_toStartOf="@id/skin_card" />
-
-    <com.mio.skin.SkinViewer
-        android:id="@+id/skin_viewer"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="44dp"
-        android:layout_marginBottom="52dp"
-        app:layout_constraintBottom_toBottomOf="@id/skin_card"
-        app:layout_constraintEnd_toEndOf="@id/skin_card"
-        app:layout_constraintStart_toStartOf="@id/skin_card"
-        app:layout_constraintTop_toTopOf="@id/skin_card" />
 
     <com.mio.skin.ForgeEmotes
         android:id="@+id/emotes"
