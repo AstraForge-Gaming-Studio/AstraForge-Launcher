@@ -39,6 +39,20 @@ object LiveWallpapers {
     fun currentPath(context: Context): String? {
         if (!isEnabled(context)) return null
         val name = list(context).getOrNull(index) ?: return null
+        return extract(context.applicationContext, name)
+    }
+
+    /** 提前在后台复制下一张，切换壁纸时界面不卡顿。 */
+    fun prefetchNext(context: Context) {
+        val all = list(context)
+        if (all.isEmpty()) return
+        val name = all[(index + 1) % all.size]
+        val app = context.applicationContext
+        Thread { extract(app, name) }.start()
+    }
+
+    @Synchronized
+    private fun extract(context: Context, name: String): String? {
         val target = File(File(context.cacheDir, DIR), name)
         return try {
             val size = context.assets.openFd("$DIR/$name").use { it.length }
