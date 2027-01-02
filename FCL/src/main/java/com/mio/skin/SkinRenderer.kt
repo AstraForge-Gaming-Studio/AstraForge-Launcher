@@ -178,6 +178,8 @@ class SkinRenderer @JvmOverloads constructor(
         petReactionBusy = true
         sceneVisible = false
         sceneClock = 0f
+        // 渲染线程接手前就要标记为开场，否则特效层会先播生气台词
+        sceneIsIntro = true
     }
 
     /** 单指拖动旋转，输入为像素增量（已除以屏幕密度）；拖拽期间取消回正 */

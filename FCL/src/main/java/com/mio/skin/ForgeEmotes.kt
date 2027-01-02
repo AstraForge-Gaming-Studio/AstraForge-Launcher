@@ -100,13 +100,11 @@ class ForgeEmotes @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (crossed(clock, 3.8f)) say("Hello there! 👋", 1600L)
         if (crossed(clock, 5.6f)) say("Everything looks good, right? 😌", 1800L)
         if (crossed(clock, 7.6f)) say("Wait... where's Change Skin? 🤨", 1600L)
-        if (crossed(clock, 9.3f)) say("Oh! It's in my pocket 😏", 1400L)
-        if (crossed(clock, 10.9f)) {
-            say("There you go! 🔧", 1300L)
-            onPlaceButton?.run()
-        }
-        if (crossed(clock, 12.3f)) say("Oops... my bad 😅", 2000L)
-        if (crossed(clock, 14.4f)) say("All set! Let's play 😄", 2000L)
+        if (crossed(clock, 9.3f)) say("Oh! It's in my pocket 😏", 1100L)
+        if (crossed(clock, 10.5f)) say("Here it is! ✨", 900L)
+        if (crossed(clock, 11.9f)) say("There you go! 🔧", 1000L)
+        if (crossed(clock, 13.0f)) say("Oops... my bad 😅", 1800L)
+        if (crossed(clock, 14.9f)) say("All set! Let's play 😄", 2000L)
     }
 
     private fun angry(r: SkinRenderer, clock: Float, now: Long) {
@@ -133,9 +131,6 @@ class ForgeEmotes @JvmOverloads constructor(context: Context, attrs: AttributeSe
             invalidate()
         }
     }
-
-    /** 开场剧情里角色把按钮放好的时刻。 */
-    var onPlaceButton: Runnable? = null
 
     override fun onDraw(canvas: Canvas) {
         val r = renderer ?: return
@@ -174,7 +169,7 @@ class ForgeEmotes @JvmOverloads constructor(context: Context, attrs: AttributeSe
         drawBubble(canvas, now, if (visible) headX else width * 0.85f)
 
         val busy = clock >= 0f || symbols.isNotEmpty() || bubble != null
-        if (busy) postInvalidateOnAnimation() else postInvalidateDelayed(100L)
+        if (busy) postInvalidateOnAnimation() else postInvalidateDelayed(300L)
     }
 
     private fun drawOutlined(canvas: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, alpha: Float) {
