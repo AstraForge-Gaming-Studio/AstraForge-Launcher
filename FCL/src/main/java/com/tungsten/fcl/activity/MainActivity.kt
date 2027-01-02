@@ -173,6 +173,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             }
             val show = if (onHomePage) !rightMenuHiddenByUser else hasTasks || downloadPanelOpen
             rightMenu.visibility = if (show) View.VISIBLE else View.GONE
+            // 非主页暂停动态壁纸（停在当前帧），省解码开销
+            if (videoView.visibility == View.VISIBLE) {
+                if (onHomePage) videoView.start() else videoView.pause()
+            }
         }
     }
 
@@ -498,8 +502,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             var tasksEmpty = true
             DownloadManager.tasks.collect { tasks ->
                 binding.downloadPanel.updateTasks(tasks)
+                // 下载进度会频繁回调，只在"有无任务"变化时调整外壳，避免反复重新布局
+                val tasksChanged = hasTasks != tasks.isNotEmpty()
                 hasTasks = tasks.isNotEmpty()
-                if (!onHomePage) applyShell()
+                if (!onHomePage && tasksChanged) applyShell()
                 if (tasks.isEmpty()) {
                     if (downloadPanelOpen) closeDownloadPanel()
                     else binding.downloadWaveProgress.visibility = View.GONE
@@ -1357,7 +1363,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     private val wallpaperRotation = object : Runnable {
         override fun run() {
-            nextWallpaper()
+            if (onHomePage) nextWallpaper() else scheduleWallpaper()
         }
     }
 
@@ -1375,6 +1381,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         videoPosition = 0
         setupLiveBackground()
         scheduleWallpaper()
+        LiveWallpapers.prefetchNext(this)
         return LiveWallpapers.currentName(this)
     }
 
@@ -1403,7 +1410,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 mediaPlayer = it
                 it.isLooping = true
                 setLiveBackgroundVolume()
-                binding.videoView.start()
+                if (onHomePage) binding.videoView.start() else binding.videoView.seekTo(1)
                 cropVideo()
             }
             binding.videoView.setOnCompletionListener {
