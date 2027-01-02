@@ -6,7 +6,7 @@
     <color name="white">#FFFFFFFF</color>
     <color name="ui_bg_color">#CC17141F</color>
     <color name="right_menu_color">#CC17141F</color>
-    <color name="icon_background_color">#FFFFFF</color>
+    <color name="icon_background_color">#0B0418</color>
     <color name="primary_text">#FFFFFF</color>
     <!-- 原 FCLLibrary 模块颜色（模块已并入 FCL） -->
     <color name="dialog_background">#17141F</color>

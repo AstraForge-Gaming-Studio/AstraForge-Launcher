@@ -33,4 +33,9 @@
         <item>Long-press LAUNCH to pick a renderer</item>
         <item>Long-press the wallpaper chip to turn it off</item>
     </string-array>
+    <string name="forge_account_title">Your Profile</string>
+    <string name="forge_account_sub">Pick who plays today</string>
+    <string name="forge_account_ms_sub">Official premium login</string>
+    <string name="forge_account_offline_sub">Play with any name</string>
+    <string name="forge_account_server_sub">Third-party login server</string>
 </resources>
