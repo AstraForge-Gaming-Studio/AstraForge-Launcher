@@ -72,14 +72,22 @@ class PetIntro(halfWidthNdc: Float) : PetScene {
         val pocket = bell(span(9.2f, 10.5f), 0.25f)
         rightArm += Vec3((0.35f + sin(t * 18f) * 0.18f) * pocket, 0f, 0.22f * pocket)
         head += Vec3(0.3f * pocket, -0.35f * pocket, 0f)
-        // Bend forward and put the button in place.
-        val place = bell(span(10.4f, 11.8f), 0.3f)
-        bodyX = 0.28f * place
-        leftArm += Vec3(1.0f * place, 0f, 0f)
-        rightArm += Vec3(1.0f * place, 0f, 0f)
-        head += Vec3(0.3f * place, 0f, 0f)
+        // Hold the button up so the player can see it.
+        val hold = bell(span(10.2f, 11.3f), 0.3f)
+        leftArm += Vec3(1.35f * hold, 0f, 0f)
+        rightArm += Vec3(1.35f * hold, 0f, 0f)
+        head += Vec3(0.18f * hold, 0f, 0f)
+        // Crouch down and press it into its slot.
+        val place = smooth(span(11.0f, 11.5f)) - smooth(span(12.1f, 12.6f))
+        val press = bell(span(11.7f, 12.1f), 0.5f)
+        bodyX = 0.38f * place
+        leftArm += Vec3((0.65f + 0.2f * press) * place, 0f, 0f)
+        rightArm += Vec3((0.65f + 0.2f * press) * place, 0f, 0f)
+        leftLeg += Vec3(0.55f * place, 0f, 0f)
+        rightLeg += Vec3(-0.55f * place, 0f, 0f)
+        head += Vec3(0.28f * place, 0f, 0f)
         // Embarrassed: scratch the back of the head.
-        val shy = bell(span(12.2f, 14.4f), 0.2f)
+        val shy = bell(span(12.8f, 14.8f), 0.2f)
         rightArm += Vec3(-0.25f * shy, 0f, (2.65f + sin(t * 14f) * 0.12f) * shy)
         head += Vec3(0.16f * shy, 0f, -0.2f * shy)
 
@@ -115,6 +123,6 @@ class PetIntro(halfWidthNdc: Float) : PetScene {
         val SIDE = (PI / 2.0).toFloat()
         const val T_IN = 1.3f
         const val T_ARRIVE = 3.5f
-        const val END = 15f
+        const val END = 15.4f
     }
 }
